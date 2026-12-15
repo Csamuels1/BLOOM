@@ -119,6 +119,7 @@ describe('Settings hub — sections and navigation', () => {
     [copy.reportsLink, '/my-reports'],
     [copy.privacyPolicyLink, '/privacy-policy'],
     [copy.termsLink, '/terms'],
+    [copy.photoCreditsLink, '/photo-credits'],
     [copy.supportLink, '/support'],
   ])('“%s” navigates to %s', async (label, href) => {
     renderSettings();
