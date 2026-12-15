@@ -84,6 +84,20 @@ export const settingsCopy = {
     'This is a placeholder. The final document will be provided by BLOOM’s owner before launch.',
   legalPlaceholderNote: 'Nothing on this page is a final legal document yet.',
 
+  // ---- Photo credits (#167) ----
+  // Attribution for the meal photos lives ONLY here; meal cards show the photo
+  // alone (owner instruction, 2026-11-27).
+  photoCreditsLink: 'Photo credits',
+  photoCreditsTitle: 'Photo credits',
+  photoCreditsIntro:
+    'The meal photos are shared by their photographers under open licences. Thank you to each of them.',
+  photoCreditsAuthorPrefix: 'Photo:',
+  photoCreditsLicenceLink: 'Licence',
+  photoCreditsSourceLink: 'Source',
+  photoCreditsLinkHint: 'Opens in your browser',
+  photoCreditsLinkError:
+    'We could not open that link on this device. Please try again.',
+
   // ---- Help ----
   helpTitle: 'Help',
   helpBody:

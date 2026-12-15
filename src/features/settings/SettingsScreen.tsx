@@ -71,6 +71,7 @@ export function SettingsScreen({ client }: SettingsScreenProps) {
       <Section title={copy.legalTitle}>
         <SettingsLink label={copy.privacyPolicyLink} href="/privacy-policy" />
         <SettingsLink label={copy.termsLink} href="/terms" />
+        <SettingsLink label={copy.photoCreditsLink} href="/photo-credits" />
       </Section>
 
       <Section title={copy.helpTitle}>
