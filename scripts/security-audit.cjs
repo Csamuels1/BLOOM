@@ -34,6 +34,23 @@ const ALLOWLIST = new Map([
     'GHSA-g3hv-75wg-m249',
     'minimatch (Expo CLI / build tooling); not in app bundle.',
   ],
+  [
+    'GHSA-c859-jr93-m5j4',
+    'minimatch (Expo CLI / build tooling); not in app bundle.',
+  ],
+  ['GHSA-c6wh-w8c3-cv3g', 'glob 7 (Jest test tooling); not in app bundle.'],
+  [
+    'GHSA-4x64-245j-54h4',
+    'css-what (react-native-svg CSS selector helper); absent from the Android, iOS and web bundles.',
+  ],
+  [
+    'GHSA-2xp8-p559-r942',
+    'css-what (react-native-svg CSS selector helper); absent from the Android, iOS and web bundles.',
+  ],
+  [
+    'GHSA-9j36-46c5-8qff',
+    'css-what (react-native-svg CSS selector helper); absent from the Android, iOS and web bundles.',
+  ],
 ]);
 
 function runAudit() {

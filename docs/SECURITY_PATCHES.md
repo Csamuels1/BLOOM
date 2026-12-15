@@ -134,3 +134,15 @@ schema surfaced two findings, fixed in migration
 The RLS-enabled and `auth_rls_initplan` advisors were already clean (policies
 use `(select auth.uid())`). All five invariants are now encoded as catalog
 assertions in `supabase/tests/0005_advisors.test.sql` to prevent regression.
+
+## Advisory review: 2026-12-15 (#169)
+
+Compatible lockfile updates cleared the cross-spawn (critical and high), ws (high), minimatch 11 (high), glob 14 and terser advisories. Five moderate advisories remain, with no compatible fix for the versions our tools pin:
+
+| Package          | Advisories                                                    | Pulled in by                         |
+| ---------------- | ------------------------------------------------------------- | ------------------------------------ |
+| minimatch 10.2.6 | GHSA-c859-jr93-m5j4                                           | @expo/fingerprint, typescript-eslint |
+| glob 7.2.3       | GHSA-c6wh-w8c3-cv3g                                           | Jest 29                              |
+| css-what 6.2.2   | GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff | react-native-svg, through css-select |
+
+**Evidence that none ship:** `expo export --platform all --source-maps`, then a scan of the source lists in all three bundles, found zero css-what, css-select, glob or minimatch modules. Repeat the check if the app ever imports `react-native-svg/css`, because that entry point uses css-select.
