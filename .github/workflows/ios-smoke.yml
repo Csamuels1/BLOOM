@@ -167,12 +167,11 @@ jobs:
             echo "::error::Infrastructure: Metro stopped or did not answer (curl exit $status); see metro.log"
           fi
           exit 1
-      # Open the project in Expo Go before Maestro, as `expo start --ios` used
-      # to, so the test starts from the same state. Each attempt is capped (perl
+      # Open the project in Expo Go before Maestro. This is the only open: the
+      # flow starts from the running app. Each attempt is capped (perl
       # alarm; macOS has no `timeout`) and retried with backoff. Metro is a
       # separate process, so a failed open can no longer stop it. If the URL
-      # never opens but Expo Go launches, Maestro's own `openLink` still loads
-      # the project; if Expo Go never launches, fail as infrastructure.
+      # never opens, fail as infrastructure.
       - name: Open the project in Expo Go
         timeout-minutes: 8
         shell: bash
@@ -187,12 +186,7 @@ jobs:
             echo "::warning::simctl openurl attempt $attempt failed; retrying"
             sleep $((attempt * 15))
           done
-          if perl -e 'alarm shift; exec @ARGV' 90 \
-            xcrun simctl launch "$BLOOM_IOS_DEVICE" host.exp.Exponent; then
-            echo "::warning::The URL did not open, but Expo Go launched; Maestro's openLink will load the project."
-            exit 0
-          fi
-          echo "::error::Infrastructure: Expo Go could not be opened on the simulator (the app never launched; not an app or test failure)"
+          echo "::error::Infrastructure: Expo Go could not be opened on the simulator (not an app or test failure)"
           exit 1
       - name: Run signed-out auth smoke test (sign-in, deep-link guard, 18+ gate)
         timeout-minutes: 10
