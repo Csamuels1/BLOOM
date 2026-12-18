@@ -1,8 +1,10 @@
 import { Pressable, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { colors, minTouchTarget, radii, spacing } from '@/design/tokens';
 
-import { Body, Typography } from './Typography';
+import { FieldError } from './TextField';
+import { Body } from './Typography';
 
 export interface CheckboxProps {
   /** Visible label; also the control's accessibility label. */
@@ -11,6 +13,25 @@ export interface CheckboxProps {
   onChange: (checked: boolean) => void;
   /** Inline validation message shown when the box must be checked. */
   error?: string;
+}
+
+/**
+ * The ivory tick for a selected plum box or disc. Drawn, not typed, so large
+ * text settings can't push it out of its fixed-size container.
+ */
+export function TickMark() {
+  return (
+    <Svg width={18} height={18} viewBox="0 0 24 24" testID="tick-mark">
+      <Path
+        d="M6 12.5l4 4L18.5 8"
+        fill="none"
+        stroke={colors.ivory}
+        strokeWidth={3}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
 }
 
 /**
@@ -37,7 +58,7 @@ export function Checkbox({ label, checked, onChange, error }: CheckboxProps) {
         <View
           // Decorative: the Pressable already conveys role and state.
           accessibilityElementsHidden
-          importantForAccessibility="no"
+          importantForAccessibility="no-hide-descendants"
           style={{
             width: 24,
             height: 24,
@@ -49,21 +70,12 @@ export function Checkbox({ label, checked, onChange, error }: CheckboxProps) {
             justifyContent: 'center',
           }}
         >
-          {checked ? <Body color="ivory">{'✓'}</Body> : null}
+          {checked ? <TickMark /> : null}
         </View>
         <Body style={{ flex: 1 }}>{label}</Body>
       </Pressable>
 
-      {error ? (
-        <Typography
-          variant="caption"
-          color="terracotta"
-          accessibilityLiveRegion="polite"
-          role="alert"
-        >
-          {error}
-        </Typography>
-      ) : null}
+      {error ? <FieldError message={error} /> : null}
     </View>
   );
 }

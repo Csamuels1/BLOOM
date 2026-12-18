@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { Pill } from '@/components/Pill';
+import { colors } from '@/design/tokens';
 
 describe('Pill', () => {
   it('reflects its selected state to assistive tech', () => {
@@ -13,6 +15,32 @@ describe('Pill', () => {
     render(<Pill label="Maintain" onPress={() => {}} />);
     const pill = screen.getByRole('button', { name: 'Maintain' });
     expect(pill.props.accessibilityState).toMatchObject({ selected: false });
+  });
+
+  it.each(['radio', 'checkbox'] as const)(
+    'reports checked when used as a %s',
+    (role) => {
+      render(<Pill label="Morning" role={role} selected onPress={() => {}} />);
+      const pill = screen.getByRole(role, { name: 'Morning' });
+      expect(pill.props.accessibilityState).toEqual({
+        checked: true,
+        disabled: false,
+      });
+    },
+  );
+
+  it('shows selection as a plum fill with an ivory label', () => {
+    render(<Pill label="Morning" selected onPress={() => {}} />);
+    const label = screen.getByText('Morning');
+    expect(label).toHaveStyle({ color: colors.ivory });
+    let node = label.parent;
+    while (node && !StyleSheet.flatten(node.props.style)?.backgroundColor) {
+      node = node.parent;
+    }
+    expect(StyleSheet.flatten(node?.props.style)).toMatchObject({
+      backgroundColor: colors.plum,
+      borderColor: colors.plum,
+    });
   });
 
   it('calls onPress when enabled and not when disabled', () => {

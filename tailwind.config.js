@@ -12,12 +12,18 @@ const brandColors = {
   amber: '#D98E4A',
 };
 
+// Mirrors the semanticColors that are not a plain palette alias.
+const semanticColors = {
+  'text-muted': '#75686E',
+  'border-strong': '#897C81',
+};
+
 module.exports = {
   content: ['./src/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
-      colors: { bloom: brandColors },
+      colors: { bloom: { ...brandColors, ...semanticColors } },
       borderRadius: { button: '12px', card: '16px', pill: '9999px' },
       minHeight: { touch: '48px' },
       minWidth: { touch: '48px' },

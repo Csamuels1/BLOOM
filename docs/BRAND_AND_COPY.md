@@ -8,14 +8,18 @@ Warm, grounded, patient, non-judgmental, and quietly confident. BLOOM should fee
 
 | Token              | Value     | Purpose                            |
 | ------------------ | --------- | ---------------------------------- |
-| Primary Terracotta | `#C97C5D` | Primary actions and warmth         |
+| Primary Terracotta | `#C97C5D` | Warm borders, icons, and fills     |
 | Secondary Sage     | `#8A9A5B` | Growth and positive states         |
 | Background Ivory   | `#FDF8F3` | Default app background             |
-| Text Plum          | `#3B2A35` | Primary text                       |
+| Text Plum          | `#3B2A35` | Primary text and primary actions   |
 | Accent Gold        | `#D4A373` | Highlights and gentle celebrations |
 | Blush              | `#E8B4B8` | Soft emphasis                      |
 | Muted Sage         | `#C8D0B8` | Cards and subtle surfaces          |
 | Caution Amber      | `#D98E4A` | Genuine safety notices only        |
+
+Primary buttons and selected controls are plum with ivory text. Terracotta is the warm edge around a secondary action, not a button fill or a text colour: terracotta and ivory together reach only 3.05:1.
+
+Text is always plum, or ivory on a plum fill. Placeholders use a softened plum. Terracotta, sage, gold, amber, blush, and muted sage are for borders, fills, and icons. See the contrast table in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md#contrast).
 
 Pure white is not a default background. Red is not used for calories, weight, missed logs, or ordinary errors.
 

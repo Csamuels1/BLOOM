@@ -1,11 +1,13 @@
 import { type Ref, useState } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import {
   colors,
   maxFontSizeMultiplier,
   minTouchTarget,
   radii,
+  semanticColors,
   spacing,
   typography,
 } from '@/design/tokens';
@@ -26,12 +28,67 @@ export interface TextFieldProps extends Omit<
   ref?: Ref<TextInput>;
 }
 
+/** Keeps the field the same size when its edge thickens on focus. */
+const RESTING_BORDER = 1.5;
+const FOCUS_BORDER = 2;
+
+/**
+ * Inline validation message shared by form controls: plum text beside a small
+ * terracotta alert mark, so it is readable and never signalled by colour alone.
+ * The mark is decorative; the text is announced politely.
+ */
+export function FieldError({ message }: { message: string }) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: spacing.xs,
+      }}
+    >
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ paddingTop: 1 }}
+        testID="field-error-icon"
+      >
+        <Svg width={16} height={16} viewBox="0 0 16 16">
+          <Circle
+            cx={8}
+            cy={8}
+            r={7}
+            fill="none"
+            stroke={colors.terracotta}
+            strokeWidth={1.6}
+          />
+          <Path
+            d="M8 4.4v4.2"
+            stroke={colors.terracotta}
+            strokeWidth={1.8}
+            strokeLinecap="round"
+          />
+          <Circle cx={8} cy={11.3} r={1.1} fill={colors.terracotta} />
+        </Svg>
+      </View>
+      <Typography
+        variant="caption"
+        accessibilityLiveRegion="polite"
+        role="alert"
+        style={{ flexShrink: 1 }}
+      >
+        {message}
+      </Typography>
+    </View>
+  );
+}
+
 /**
  * Accessible labeled text input (issue #10).
  *
  * The visible label is the accessibility label; errors are announced politely
  * and mark the field `aria-invalid`. Secure fields get an inline show/hide
- * toggle. Error text uses warm terracotta, never red (docs/BRAND_AND_COPY.md).
+ * toggle. An error is a warm terracotta edge and mark with plum text, never red
+ * (docs/BRAND_AND_COPY.md).
  */
 export function TextField({
   label,
@@ -52,7 +109,9 @@ export function TextField({
     ? colors.terracotta
     : focused
       ? colors.plum
-      : colors.mutedSage;
+      : semanticColors.borderStrong;
+  const borderWidth = focused ? FOCUS_BORDER : RESTING_BORDER;
+  const borderInset = FOCUS_BORDER - borderWidth;
 
   return (
     <View style={{ gap: spacing.xs }}>
@@ -63,11 +122,12 @@ export function TextField({
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          borderWidth: 1.5,
+          borderWidth,
           borderColor,
           borderRadius: radii.button,
           backgroundColor: colors.ivory,
-          paddingHorizontal: spacing.md,
+          paddingHorizontal: spacing.md + borderInset,
+          paddingVertical: borderInset,
         }}
       >
         <TextInput
@@ -75,7 +135,7 @@ export function TextField({
           accessibilityHint={hint}
           aria-invalid={Boolean(error)}
           secureTextEntry={hideText}
-          placeholderTextColor={colors.mutedSage}
+          placeholderTextColor={semanticColors.textMuted}
           allowFontScaling
           maxFontSizeMultiplier={maxFontSizeMultiplier}
           ref={ref}
@@ -112,21 +172,12 @@ export function TextField({
               paddingLeft: spacing.sm,
             }}
           >
-            <Caption color="terracotta">{revealed ? 'Hide' : 'Show'}</Caption>
+            <Caption color="plum">{revealed ? 'Hide' : 'Show'}</Caption>
           </Pressable>
         ) : null}
       </View>
 
-      {error ? (
-        <Typography
-          variant="caption"
-          color="terracotta"
-          accessibilityLiveRegion="polite"
-          role="alert"
-        >
-          {error}
-        </Typography>
-      ) : null}
+      {error ? <FieldError message={error} /> : null}
     </View>
   );
 }

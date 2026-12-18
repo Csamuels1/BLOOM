@@ -3,7 +3,10 @@ import { View, type ViewProps, type ViewStyle } from 'react-native';
 import { colors, radii, spacing } from '@/design/tokens';
 
 export interface CardProps extends ViewProps {
-  /** Surface tint. `surface` (muted sage) is the default card background. */
+  /**
+   * `surface` (muted sage) is the default card background. `plain` is ivory
+   * with a thin muted-sage edge, so it is visible on an ivory screen.
+   */
   tone?: 'surface' | 'plain';
 }
 
@@ -17,6 +20,9 @@ export function Card({ tone = 'surface', style, ...rest }: CardProps) {
     borderRadius: radii.card,
     padding: spacing.lg,
     gap: spacing.sm,
+    ...(tone === 'plain'
+      ? { borderWidth: 1, borderColor: colors.mutedSage }
+      : null),
   };
 
   return <View style={[base, style]} {...rest} />;

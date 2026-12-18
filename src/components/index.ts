@@ -22,7 +22,7 @@ export {
   type SavedConfirmationProps,
 } from './SavedConfirmation';
 export { Skeleton, type SkeletonProps } from './Skeleton';
-export { TextField, type TextFieldProps } from './TextField';
+export { FieldError, TextField, type TextFieldProps } from './TextField';
 export { SafetyNotice, type SafetyNoticeProps } from './SafetyNotice';
 export {
   Typography,
