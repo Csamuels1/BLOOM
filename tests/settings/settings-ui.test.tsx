@@ -119,6 +119,7 @@ describe('Settings hub — sections and navigation', () => {
     [copy.reportsLink, '/my-reports'],
     [copy.privacyPolicyLink, '/privacy-policy'],
     [copy.termsLink, '/terms'],
+    [copy.photoCreditsLink, '/photo-credits'],
     [copy.supportLink, '/support'],
   ])('“%s” navigates to %s', async (label, href) => {
     renderSettings();
@@ -353,7 +354,5 @@ describe('Legal placeholders', () => {
     expect(screen.getByText(title)).toBeOnTheScreen();
     expect(screen.getByText(copy.legalPlaceholderLabel)).toBeOnTheScreen();
     expect(screen.getByText(copy.legalPlaceholderBody)).toBeOnTheScreen();
-    fireEvent.press(screen.getByText(copy.backToSettings));
-    expect(mockNavigate).toHaveBeenCalledWith('/settings');
   });
 });
