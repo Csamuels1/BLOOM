@@ -8,6 +8,7 @@ import {
   Caption,
   EmptyState,
   ErrorState,
+  PageTitle,
   SectionTitle,
 } from '@/components';
 import { photosCopy as copy } from '@/content/photos';
@@ -123,7 +124,7 @@ export function ProgressPhotosScreen({
   return (
     <View style={{ gap: spacing.xl }}>
       <View style={{ gap: spacing.xs }}>
-        <SectionTitle accessibilityRole="header">{copy.title}</SectionTitle>
+        <PageTitle>{copy.title}</PageTitle>
         <Body>{copy.intro}</Body>
         <Caption color="sage">{copy.privacyNote}</Caption>
       </View>

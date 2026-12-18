@@ -8,6 +8,7 @@ import {
   Card,
   EmptyState,
   ErrorState,
+  PageTitle,
   SectionTitle,
 } from '@/components';
 import { subscriptionCopy as copy } from '@/content/subscription';
@@ -65,8 +66,8 @@ export function PaywallScreen() {
   if (status === 'loading' || status === 'idle') {
     return (
       <View style={{ gap: spacing.md }}>
-        <SectionTitle>{copy.paywallTitle}</SectionTitle>
-        <Caption accessibilityLiveRegion="polite">{copy.paywallIntro}</Caption>
+        <PageTitle>{copy.paywallTitle}</PageTitle>
+        <Body accessibilityLiveRegion="polite">{copy.paywallIntro}</Body>
       </View>
     );
   }
@@ -74,7 +75,7 @@ export function PaywallScreen() {
   if (!available) {
     return (
       <View style={{ gap: spacing.md }}>
-        <SectionTitle>{copy.paywallUnavailableTitle}</SectionTitle>
+        <PageTitle>{copy.paywallUnavailableTitle}</PageTitle>
         <Body>{copy.paywallUnavailableBody}</Body>
       </View>
     );
@@ -83,7 +84,7 @@ export function PaywallScreen() {
   if (actionStatus === 'purchased') {
     return (
       <View style={{ gap: spacing.md }}>
-        <SectionTitle>{copy.paywallPurchasedTitle}</SectionTitle>
+        <PageTitle>{copy.paywallPurchasedTitle}</PageTitle>
         <Body accessibilityLiveRegion="polite">
           {copy.paywallPurchasedBody}
         </Body>
@@ -96,8 +97,8 @@ export function PaywallScreen() {
   return (
     <View style={{ gap: spacing.lg }}>
       <View style={{ gap: spacing.xs }}>
-        <SectionTitle>{copy.paywallTitle}</SectionTitle>
-        <Caption>{copy.paywallIntro}</Caption>
+        <PageTitle>{copy.paywallTitle}</PageTitle>
+        <Body>{copy.paywallIntro}</Body>
       </View>
 
       {status === 'error' ? (
