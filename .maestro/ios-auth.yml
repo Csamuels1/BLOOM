@@ -5,9 +5,17 @@ name: BLOOM iOS auth
 # verified sign-up is not driven here (it needs a seeded account and a mailbox);
 # authenticated-area E2E is carried in the Phase 13 iOS gate (#58).
 ---
-# Precondition: BLOOM is already open in Expo Go (the workflow does this with
-# simctl openurl). Do not open it again here: a second open while the app is in
-# front makes iOS ask "Open in Expo Go?", which hides the app from Maestro (#161).
+# Precondition: the workflow has asked iOS to open BLOOM (simctl openurl), and
+# iOS answers with one "Open in Expo Go?" prompt. Answer it here. Do not open
+# the link again: that raises a second prompt over the app, which hides it from
+# Maestro (#161).
+- extendedWaitUntil:
+    visible:
+      text: 'Open|Continue|Welcome back. Take your time.'
+    timeout: 60000
+- tapOn:
+    text: Open
+    optional: true
 # Expo Go shows a one-time "developer menu" sheet over the app once the bundle
 # loads, which hides the sign-in screen. Wait until either the sheet or the app
 # is on screen, then dismiss the sheet if present (found on the first iOS run).
