@@ -62,7 +62,9 @@ name: BLOOM iOS auth
 - tapOn:
     text: Continue
     optional: true
-- hideKeyboard
+# Tap the heading to close the keyboard, as a person would. Maestro's
+# hideKeyboard is unreliable on iOS (run 50379574870).
+- tapOn: Create your account
 # Return to sign-in.
 - scrollUntilVisible:
     element:
