@@ -1,7 +1,4 @@
-import { ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
-import { colors, spacing } from '@/design/tokens';
+import { ScreenFrame } from '@/components/ScreenFrame';
 import { ModerationQueueScreen } from '@/features/moderation';
 
 /**
@@ -13,21 +10,8 @@ import { ModerationQueueScreen } from '@/features/moderation';
  */
 export default function ModerationRoute() {
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.ivory }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        <View
-          style={{
-            flex: 1,
-            gap: spacing.xl,
-            padding: spacing.xl,
-            maxWidth: 720,
-            width: '100%',
-            alignSelf: 'center',
-          }}
-        >
-          <ModerationQueueScreen />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+    <ScreenFrame maxWidth={720}>
+      <ModerationQueueScreen />
+    </ScreenFrame>
   );
 }

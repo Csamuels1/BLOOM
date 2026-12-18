@@ -1,9 +1,8 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Linking, View } from 'react-native';
 
 import { Body, Button, Caption, PageTitle, SectionTitle } from '@/components';
+import { ScreenFrame } from '@/components/ScreenFrame';
 import { settingsCopy as copy } from '@/content/settings';
 import { colors, spacing } from '@/design/tokens';
 import {
@@ -27,44 +26,25 @@ export default function PhotoCreditsRoute() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.ivory }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        <View
-          style={{
-            flex: 1,
-            padding: spacing.xl,
-            gap: spacing.xl,
-            maxWidth: 560,
-            width: '100%',
-            alignSelf: 'center',
-          }}
-        >
-          <View style={{ gap: spacing.sm }}>
-            <PageTitle accessibilityRole="header">
-              {copy.photoCreditsTitle}
-            </PageTitle>
-            <Body>{copy.photoCreditsIntro}</Body>
-            {linkError ? (
-              <Caption accessibilityRole="alert">
-                {copy.photoCreditsLinkError}
-              </Caption>
-            ) : null}
-          </View>
+    <ScreenFrame>
+      <View style={{ gap: spacing.sm }}>
+        <PageTitle accessibilityRole="header">
+          {copy.photoCreditsTitle}
+        </PageTitle>
+        <Body>{copy.photoCreditsIntro}</Body>
+        {linkError ? (
+          <Caption accessibilityRole="alert">
+            {copy.photoCreditsLinkError}
+          </Caption>
+        ) : null}
+      </View>
 
-          <View style={{ gap: spacing.lg }}>
-            {MEAL_PHOTO_CREDITS.map((credit) => (
-              <CreditRow key={credit.id} credit={credit} onOpen={open} />
-            ))}
-          </View>
-
-          <Button
-            label={copy.backToSettings}
-            variant="ghost"
-            onPress={() => router.navigate('/settings')}
-          />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+      <View style={{ gap: spacing.lg }}>
+        {MEAL_PHOTO_CREDITS.map((credit) => (
+          <CreditRow key={credit.id} credit={credit} onOpen={open} />
+        ))}
+      </View>
+    </ScreenFrame>
   );
 }
 

@@ -1,7 +1,4 @@
-import { ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
-import { colors, spacing } from '@/design/tokens';
+import { ScreenFrame } from '@/components/ScreenFrame';
 import { LegalPlaceholderScreen } from '@/features/settings';
 
 /**
@@ -10,20 +7,8 @@ import { LegalPlaceholderScreen } from '@/features/settings';
  */
 export default function TermsRoute() {
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.ivory }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        <View
-          style={{
-            flex: 1,
-            padding: spacing.xl,
-            maxWidth: 560,
-            width: '100%',
-            alignSelf: 'center',
-          }}
-        >
-          <LegalPlaceholderScreen kind="terms" />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+    <ScreenFrame>
+      <LegalPlaceholderScreen kind="terms" />
+    </ScreenFrame>
   );
 }
