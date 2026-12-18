@@ -35,7 +35,8 @@ import { FadeInView } from './FadeInView';
 import { dailyNoteFor, greetingFor } from './greeting';
 import { MealCard } from './MealCard';
 import { MealCardSkeleton } from './MealCardSkeleton';
-import { mockMealsForRegion, regionForCountry } from './mockMeals';
+import { regionForCountry } from './mockMeals';
+import { sampleMealsFor } from './sampleMeals';
 
 /** Default clock: the device's local time. Injected via props for tests. */
 const deviceNow = () => new Date();
@@ -193,8 +194,8 @@ export interface TodayScreenProps {
  * day-to-day weight changes out of the spotlight — offers an honest quick-log
  * entry point, and surfaces region-aware meal ideas. The meals area reflects the
  * profile load: skeletons while loading, a gentle setup nudge when onboarding is
- * unfinished, and a calm retryable error when the load fails — and in every case
- * the mock ideas still render (general fallback) so nothing is lost. Free
+ * unfinished, and a calm retryable error when the load fails. Meals are hidden
+ * when the profile could not be loaded, because allergies are unknown (#171). Free
  * allowances and a pressure-free Pro affordance are shown explicitly. All motion
  * is reduce-motion-aware. No backend writes here.
  *
@@ -209,7 +210,14 @@ export function TodayScreen({
   const profile = useProfileStore((state) => state.profile);
   const status = useProfileStore((state) => state.status);
   const region = regionForCountry(profile?.country_code);
-  const meals = useMemo(() => mockMealsForRegion(region), [region]);
+  const meals = useMemo(
+    () =>
+      sampleMealsFor(region, {
+        allergens: profile?.allergens,
+        dietaryPreferences: profile?.dietary_preferences,
+      }),
+    [region, profile],
+  );
   // Read the clock once per mount so the header stays steady while reading.
   const date = useMemo(() => now(), [now]);
   const { dateLabel, greeting, dailyNote } = useMemo(
@@ -243,6 +251,9 @@ export function TodayScreen({
 
   const isLoading = status === 'idle' || status === 'loading';
   const isError = status === 'error';
+  // Without a profile we do not know her allergies, so no meal is safe to show
+  // (#171).
+  const needsUnknown = isError && !profile;
   const needsSetup = status === 'loaded' && !hasCompletedOnboarding(profile);
 
   return (
@@ -360,7 +371,7 @@ export function TodayScreen({
         >
           {isLoading ? (
             [0, 1, 2].map((key) => <MealCardSkeleton key={key} />)
-          ) : draftPicks ? (
+          ) : needsUnknown ? null : draftPicks ? (
             <>
               <DraftMealsLabel />
               {draftPicks.map((pick) =>
@@ -376,6 +387,8 @@ export function TodayScreen({
                 ),
               )}
             </>
+          ) : meals.length === 0 ? (
+            <Body>{copy.noSampleMeals}</Body>
           ) : (
             meals.map((meal) => (
               <MealCard

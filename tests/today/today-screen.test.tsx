@@ -151,18 +151,51 @@ describe('TodayScreen — presentation states', () => {
     expect(router.navigate).toHaveBeenCalledWith('/onboarding');
   });
 
-  it('shows a calm, retryable error — and still renders the ideas', () => {
+  it('shows a calm, retryable error and no meals, since allergies are unknown (#171)', () => {
     useProfileStore.setState({ profile: null, status: 'error' });
     const onRetryProfile = jest.fn();
     render(<TodayScreen appEnv="production" onRetryProfile={onRetryProfile} />);
 
     expect(screen.getByText(copy.errorTitle)).toBeOnTheScreen();
-    // Fallback ideas remain visible so no content is lost.
-    expect(
-      screen.getByRole('button', { name: firstMeal('general').name }),
-    ).toBeOnTheScreen();
+    for (const meal of mockMealsForRegion('general')) {
+      expect(screen.queryByRole('button', { name: meal.name })).toBeNull();
+    }
 
     fireEvent.press(screen.getByRole('button', { name: copy.errorRetry }));
     expect(onRetryProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides draft meals too when the profile could not be loaded (#171)', () => {
+    useProfileStore.setState({ profile: null, status: 'error' });
+    render(<TodayScreen appEnv="staging" />);
+    expect(screen.queryByTestId('draft-meals-label')).toBeNull();
+  });
+
+  it('never shows a nut idea to someone with a nut allergy (#171)', () => {
+    useProfileStore.setState({
+      profile: {
+        country_code: 'US',
+        allergens: ['peanut'],
+        dietary_preferences: [],
+        onboarding_completed_at: '2026-11-12T00:00:00Z',
+      } as never,
+      status: 'loaded',
+    });
+    render(<TodayScreen appEnv="production" />);
+    expect(screen.queryByText(/nut butter/i)).toBeNull();
+    expect(screen.getByText(/Grilled chicken salad/)).toBeOnTheScreen();
+  });
+
+  it('says so calmly when no sample idea fits (#171)', () => {
+    useProfileStore.setState({
+      profile: {
+        country_code: 'US',
+        dietary_preferences: ['vegan'],
+        onboarding_completed_at: '2026-11-12T00:00:00Z',
+      } as never,
+      status: 'loaded',
+    });
+    render(<TodayScreen appEnv="production" />);
+    expect(screen.getByText(copy.noSampleMeals)).toBeOnTheScreen();
   });
 });

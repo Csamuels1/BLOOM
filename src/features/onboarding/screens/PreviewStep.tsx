@@ -17,6 +17,8 @@ import { confirmHaptic } from '@/design/haptics';
 import { spacing } from '@/design/tokens';
 import { persistOnboarding, useProfileStore } from '@/features/profile';
 import { track } from '@/features/telemetry';
+import { regionForCountry } from '@/features/today/mockMeals';
+import { sampleMealsFor } from '@/features/today/sampleMeals';
 import { getSupabaseClient } from '@/lib/supabase';
 
 import { useOnboardingStore } from '../onboardingStore';
@@ -51,7 +53,7 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
  * Plan reveal and onboarding finish (issue #16). Narrative-led and gentle:
  * words first, then a sample calorie *range* (illustrative only — never a
  * per-user calculation; real guidance is professionally reviewed, Phase 7/11),
- * three mock regional meals, and a CTA. Entirely local — no backend access on
+ * the mock regional meals that fit her allergies and preferences, and a CTA. Entirely local — no backend access on
  * any path. Persisting the draft to a profile is Phase 4.
  */
 export function PreviewStep() {
@@ -80,10 +82,11 @@ export function PreviewStep() {
     router.replace('/');
   };
 
-  const meals =
-    draft.countryCode === 'NG'
-      ? [copy.mealNigeria1, copy.mealNigeria2, copy.mealNigeria3]
-      : [copy.mealGeneral1, copy.mealGeneral2, copy.mealGeneral3];
+  // Never show an idea that conflicts with what she just told us (#171).
+  const meals = sampleMealsFor(regionForCountry(draft.countryCode), {
+    allergens: draft.allergens,
+    dietaryPreferences: draft.dietaryPreferences,
+  });
 
   return (
     <View style={{ gap: spacing.lg }}>
@@ -118,9 +121,10 @@ export function PreviewStep() {
 
       <SectionTitle>{copy.planMealsLabel}</SectionTitle>
       <View style={{ gap: spacing.md }}>
+        {meals.length === 0 ? <Body>{copy.planNoMeals}</Body> : null}
         {meals.map((meal) => (
-          <Card key={meal}>
-            <Body>{meal}</Body>
+          <Card key={meal.id}>
+            <Body>{meal.name}</Body>
           </Card>
         ))}
       </View>
