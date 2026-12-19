@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Animated,
+  Image,
   LayoutAnimation,
   Platform,
   Pressable,
@@ -15,6 +16,7 @@ import { colors, radii, spacing } from '@/design/tokens';
 import { useReducedMotion } from '@/design/useReducedMotion';
 import { track } from '@/features/telemetry';
 
+import { mealPhotoFor } from './mealPhotos.generated';
 import { mealSlotStyle, resolveMealSlot } from './mealSlotStyle';
 import { MealSlotMotif } from './MealSlotMotif';
 import type { MockMeal } from './mockMeals';
@@ -95,6 +97,12 @@ function Tag({ label }: { label: string }) {
  * soft brand-colour band across the top and a small line motif beside the
  * name. Both are hidden from screen readers; an unknown slot falls back to a
  * calm muted-sage sprig.
+ *
+ * When an owner-approved photo exists for the meal (issue #167), it leads the
+ * card as a decorative header image and the motif steps aside; the slot band
+ * stays as a thin line beneath it. The card never shows the photo's source,
+ * photographer, or licence, not even in accessibility labels: attribution
+ * lives only on Settings → Photo credits.
  */
 export function MealCard({
   meal,
@@ -109,6 +117,7 @@ export function MealCard({
   const reduceMotion = useReducedMotion();
   const [expanded, setExpanded] = useState(false);
   const slotStyle = mealSlotStyle(resolveMealSlot(meal, slot));
+  const photo = mealPhotoFor(meal);
 
   const toggle = () => {
     if (!reduceMotion) {
@@ -130,13 +139,37 @@ export function MealCard({
         overflow: 'hidden',
       }}
     >
-      {/* Decorative slot accent: a soft tinted band, never behind text. */}
+      {/* Decorative meal photo (#167): the name below is the text. */}
+      {photo ? (
+        <Image
+          testID="meal-photo"
+          source={photo}
+          resizeMode="cover"
+          accessible={false}
+          accessibilityIgnoresInvertColors
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            width: '100%',
+            aspectRatio: 16 / 10,
+            borderTopLeftRadius: radii.card,
+            borderTopRightRadius: radii.card,
+            backgroundColor: colors.mutedSage,
+          }}
+        />
+      ) : null}
+      {/* Decorative slot accent: a soft tinted band, never behind text. A
+          thinner line when it sits under a photo. */}
       <View
         testID={`meal-slot-band-${slotStyle.slot}`}
         accessible={false}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        style={{ height: 6, backgroundColor: slotStyle.accent, opacity: 0.7 }}
+        style={{
+          height: photo ? 3 : 6,
+          backgroundColor: slotStyle.accent,
+          opacity: 0.7,
+        }}
       />
       <Pressable
         accessibilityRole="button"
@@ -156,7 +189,7 @@ export function MealCard({
             }}
           >
             <View style={{ flexDirection: 'row', gap: spacing.md }}>
-              <MealSlotMotif slotStyle={slotStyle} />
+              {photo ? null : <MealSlotMotif slotStyle={slotStyle} />}
               <View style={{ flex: 1 }}>
                 <SectionTitle>{meal.name}</SectionTitle>
               </View>
