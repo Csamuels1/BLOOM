@@ -98,7 +98,9 @@ describe('ReportSheet', () => {
     expect(screen.getByText(copy.reasonRequired)).toBeTruthy();
     expect(insert).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByLabelText(copy.reasonSpam));
+    fireEvent.press(
+      screen.getByLabelText(`${copy.reasonSpam}. ${copy.reasonSpamHint}`),
+    );
     fireEvent.press(screen.getByText(copy.submitReport));
     await waitFor(() =>
       expect(screen.getByText(copy.reportSentBody)).toBeTruthy(),
@@ -119,7 +121,9 @@ describe('ReportSheet', () => {
         client={asClient({ auth, from: () => ({ insert }) })}
       />,
     );
-    fireEvent.press(screen.getByLabelText(copy.reasonOther));
+    fireEvent.press(
+      screen.getByLabelText(`${copy.reasonOther}. ${copy.reasonOtherHint}`),
+    );
     fireEvent.press(screen.getByText(copy.submitReport));
     await waitFor(() =>
       expect(screen.getByText(copy.alreadyReportedTitle)).toBeTruthy(),

@@ -8,13 +8,13 @@
 
 /** Approved brand palette (docs/BRAND_AND_COPY.md). */
 export const colors = {
-  /** Primary actions and warmth. */
+  /** Warmth: borders, icons, and fills. Never a text colour (3.05 on ivory). */
   terracotta: '#C97C5D',
   /** Growth and positive states. */
   sage: '#8A9A5B',
   /** Default app background (pure white is never a default background). */
   ivory: '#FDF8F3',
-  /** Primary text. */
+  /** Primary text, and the fill of primary actions and selected controls. */
   plum: '#3B2A35',
   /** Highlights and gentle celebrations. */
   gold: '#D4A373',
@@ -26,11 +26,19 @@ export const colors = {
   amber: '#D98E4A',
 } as const;
 
-/** Semantic aliases so components express intent, not raw color names. */
+/**
+ * Semantic aliases so components express intent, not raw color names.
+ * tests/design/contrast.test.ts holds the approved pairs and their ratios.
+ */
 export const semanticColors = {
   background: colors.ivory,
   textPrimary: colors.plum,
-  primary: colors.terracotta,
+  /** Softened plum for placeholders. On ivory only (5.02). */
+  textMuted: '#75686E',
+  /** Softened plum for the resting edge of a control. On ivory (3.78). */
+  borderStrong: '#897C81',
+  /** Primary actions are plum: ivory on terracotta is only 3.05. */
+  primary: colors.plum,
   onPrimary: colors.ivory,
   positive: colors.sage,
   surface: colors.mutedSage,

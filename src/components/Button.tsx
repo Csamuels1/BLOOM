@@ -35,7 +35,7 @@ const palette: Record<
   secondary: {
     background: 'transparent',
     border: colors.terracotta,
-    text: 'terracotta',
+    text: 'plum',
   },
   ghost: { background: 'transparent', border: 'transparent', text: 'plum' },
 };

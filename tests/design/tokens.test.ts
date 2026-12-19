@@ -1,5 +1,11 @@
 import tailwindConfig from '../../tailwind.config.js';
-import { colors, minTouchTarget, radii, typography } from '@/design/tokens';
+import {
+  colors,
+  minTouchTarget,
+  radii,
+  semanticColors,
+  typography,
+} from '@/design/tokens';
 
 const BRAND = {
   terracotta: '#C97C5D',
@@ -18,7 +24,10 @@ describe('design tokens', () => {
   });
 
   it('exposes only valid 6-digit hex colors', () => {
-    for (const value of Object.values(colors)) {
+    for (const value of [
+      ...Object.values(colors),
+      ...Object.values(semanticColors),
+    ]) {
       expect(value).toMatch(/^#[0-9A-F]{6}$/);
     }
   });
@@ -44,7 +53,7 @@ describe('design tokens', () => {
     }
   });
 
-  it('stays in sync with tailwind.config.js brand colors', () => {
+  it('stays in sync with tailwind.config.js colors', () => {
     const tw = (
       tailwindConfig as unknown as {
         theme: { extend: { colors: { bloom: Record<string, string> } } };
@@ -58,5 +67,8 @@ describe('design tokens', () => {
     expect(tw.blush).toBe(colors.blush);
     expect(tw['muted-sage']).toBe(colors.mutedSage);
     expect(tw.amber).toBe(colors.amber);
+    expect(tw['text-muted']).toBe(semanticColors.textMuted);
+    expect(tw['border-strong']).toBe(semanticColors.borderStrong);
+    expect(Object.keys(tw)).toHaveLength(Object.keys(colors).length + 2);
   });
 });

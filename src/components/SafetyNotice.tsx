@@ -16,6 +16,7 @@ export interface SafetyNoticeProps extends ViewProps {
 /**
  * Caution surface reserved for GENUINE safety notices only (docs/BRAND_AND_COPY.md).
  * Amber is never used for calories, weight, missed logs, or ordinary errors.
+ * Amber is the edge only; the title and message are plum so they stay readable.
  * Announced to screen readers as an alert.
  */
 export function SafetyNotice({
@@ -45,7 +46,7 @@ export function SafetyNotice({
     >
       {icon ? <View accessible={false}>{icon}</View> : null}
       <View style={{ flex: 1, gap: spacing.xs }}>
-        <SectionTitle color="amber">{title}</SectionTitle>
+        <SectionTitle>{title}</SectionTitle>
         <Body>{message}</Body>
       </View>
     </View>

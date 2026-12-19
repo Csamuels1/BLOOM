@@ -15,7 +15,9 @@ against drift. **Do not hardcode brand hex values in components — import token
   muted sage, amber). Amber is reserved for genuine safety notices; red is never
   used, and pure white is never a default background.
 - `semanticColors` — intent aliases (background, textPrimary, primary, positive,
-  surface, accent, softEmphasis, caution).
+  surface, accent, softEmphasis, caution), plus two softened plums:
+  `textMuted` `#75686E` for placeholders and `borderStrong` `#897C81` for the
+  resting edge of fields, pills, and choice cards. `primary` is plum.
 - `spacing` — 4px scale (`xs`…`xxl`).
 - `radii` — button 12, card 16, pill full.
 - `minTouchTarget` — 48dp, meeting platform accessibility guidance.
@@ -27,15 +29,40 @@ against drift. **Do not hardcode brand hex values in components — import token
   rather than `fontWeight` (avoiding faux-bold). The OFL-licensed files live in
   `assets/fonts/` (see [../assets/brand/README.md](../assets/brand/README.md)).
 
+## Contrast
+
+Text needs 4.5:1. Control edges and meaningful icons need 3:1. Measured from the
+tokens and enforced by `tests/design/contrast.test.ts`:
+
+| Pair                    | Ratio | Approved for                           |
+| ----------------------- | ----- | -------------------------------------- |
+| plum on ivory           | 12.69 | Text, control edges                    |
+| ivory on plum           | 12.69 | Primary buttons, selected pills, ticks |
+| plum on muted sage      | 8.40  | Text and marks on a filled card        |
+| `textMuted` on ivory    | 5.02  | Placeholders                           |
+| `borderStrong` on ivory | 3.78  | Resting control edges, not text        |
+| terracotta on ivory     | 3.05  | Edges and icons, never text            |
+
+**Text is plum, or ivory on a plum fill.** Accents are borders, fills, and icons.
+`tests/toolchain/accent-text.test.cjs` stops `src/components` from using an
+accent as a text colour. On a muted-sage card `borderStrong` is only 2.50 and
+terracotta 2.02, so use plum for an edge or icon that must be seen there. Amber
+(2.51 on ivory) is the decorative edge of `SafetyNotice`; its words carry the
+meaning.
+
 ## Components (`src/components`)
 
-| Component                                                            | Purpose                              | Accessibility                                                                                      |
-| -------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `Typography` + `Display`/`PageTitle`/`SectionTitle`/`Body`/`Caption` | Themed text at the type scale        | Titles use the `header` role; dynamic type scales up to `maxFontSizeMultiplier`                    |
-| `Button` (`primary`/`secondary`/`ghost`)                             | Primary actions                      | `button` role, `disabled`/`busy` state, 48dp target, press feedback suppressed under reduce-motion |
-| `Pill`                                                               | Selectable choice/filter chip        | `button` role with `selected` state, 48dp target                                                   |
-| `Card`                                                               | Soft grouping surface                | Decorative container; pass roles/labels as needed                                                  |
-| `SafetyNotice`                                                       | Genuine safety messages only (amber) | `alert` role; title + message announced together                                                   |
+| Component                                                            | Purpose                              | Accessibility                                                                                                  |
+| -------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `Typography` + `Display`/`PageTitle`/`SectionTitle`/`Body`/`Caption` | Themed text at the type scale        | Titles use the `header` role; dynamic type scales up to `maxFontSizeMultiplier`                                |
+| `Button` (`primary`/`secondary`/`ghost`)                             | Primary actions                      | `button` role, `disabled`/`busy` state, 48dp target, press feedback suppressed under reduce-motion             |
+| `Pill`                                                               | Selectable choice/filter chip        | `button` role with `selected` state by default; `role` of `radio` or `checkbox` reports `checked`; 48dp target |
+| `ChoiceCard`                                                         | Large single- or multi-select choice | `radio` or `checkbox` role; label is title then body; round or square tick as well as colour                   |
+| `Checkbox`                                                           | One yes/no choice                    | `checkbox` role with `checked` state; 48dp row; drawn tick                                                     |
+| `TextField`                                                          | Labelled text input                  | Visible label names the input; error is announced politely                                                     |
+| `FieldError`                                                         | Inline validation message            | Plum text beside a decorative terracotta mark                                                                  |
+| `Card` (`surface`/`plain`)                                           | Soft grouping surface                | Decorative container; pass roles/labels as needed                                                              |
+| `SafetyNotice`                                                       | Genuine safety messages only (amber) | `alert` role; title + message announced together; plum text, amber edge                                        |
 
 ## Motion, haptics, and art (issue #51)
 
@@ -88,6 +115,8 @@ the prohibited-language test (`tests/copy.test.ts`).
 ## Tests
 
 - `tests/design/tokens.test.ts` — token integrity and Tailwind sync.
+- `tests/design/contrast.test.ts` — WCAG ratios for every approved pair.
+- `tests/toolchain/accent-text.test.cjs` — no accent text in shared components.
 - `tests/components/*.test.tsx` — rendering, roles, states, and touch targets via
   `@testing-library/react-native`.
 

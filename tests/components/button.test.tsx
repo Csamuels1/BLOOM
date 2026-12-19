@@ -37,6 +37,20 @@ describe('Button', () => {
     expect(button.props.accessibilityState).toMatchObject({ busy: true });
   });
 
+  it('labels a secondary button in plum inside a terracotta edge', () => {
+    render(<Button label="Not now" variant="secondary" onPress={() => {}} />);
+    const label = screen.getByText('Not now');
+    expect(label).toHaveStyle({ color: colors.plum });
+    let node = label.parent;
+    while (node && !StyleSheet.flatten(node.props.style)?.borderColor) {
+      node = node.parent;
+    }
+    expect(StyleSheet.flatten(node?.props.style)).toMatchObject({
+      borderColor: colors.terracotta,
+      borderWidth: 2,
+    });
+  });
+
   it('meets the minimum touch target', () => {
     render(<Button label="Tap" onPress={() => {}} />);
     const button = screen.getByRole('button', { name: 'Tap' });
