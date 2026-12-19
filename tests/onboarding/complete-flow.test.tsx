@@ -82,7 +82,9 @@ describe('complete onboarding flow (no backend)', () => {
     expect(screen.getByText(copy.planNarrative)).toBeOnTheScreen();
     expect(screen.getByText(copy.planRange)).toBeOnTheScreen();
     // Region defaulted to the mocked NG locale, so meals are Nigerian.
-    expect(screen.getByText(copy.mealNigeria1)).toBeOnTheScreen();
+    expect(
+      screen.getByText('Jollof rice with grilled chicken and sautéed greens'),
+    ).toBeOnTheScreen();
 
     // The whole walkthrough collected the data locally before any save.
     expect(useOnboardingStore.getState().draft).toMatchObject({

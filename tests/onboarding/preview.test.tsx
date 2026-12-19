@@ -66,9 +66,15 @@ describe('PreviewStep plan reveal (#16)', () => {
 
   it('renders three mock meals and a CTA', () => {
     render(<PreviewStep />);
-    expect(screen.getByText(copy.mealNigeria1)).toBeOnTheScreen();
-    expect(screen.getByText(copy.mealNigeria2)).toBeOnTheScreen();
-    expect(screen.getByText(copy.mealNigeria3)).toBeOnTheScreen();
+    expect(
+      screen.getByText('Jollof rice with grilled chicken and sautéed greens'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText('Moi moi with a side of pap and fruit'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText('Yam and vegetable sauce with smoked fish'),
+    ).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: copy.planCta }),
     ).toBeOnTheScreen();
@@ -77,8 +83,27 @@ describe('PreviewStep plan reveal (#16)', () => {
   it('shows general meals for non-Nigeria regions', () => {
     setDraft({ isPregnant: false, goal: 'loss', countryCode: 'US' });
     render(<PreviewStep />);
-    expect(screen.getByText(copy.mealGeneral1)).toBeOnTheScreen();
-    expect(screen.queryByText(copy.mealNigeria1)).toBeNull();
+    expect(
+      screen.getByText(
+        'Oatmeal with berries, yoghurt, and a spoon of nut butter',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByText('Jollof rice with grilled chicken and sautéed greens'),
+    ).toBeNull();
+  });
+
+  it('never shows a nut idea to someone who marked a nut allergy (#171)', () => {
+    setDraft({ countryCode: 'US', allergens: ['tree_nut'] });
+    render(<PreviewStep />);
+    expect(screen.queryByText(/nut butter/i)).toBeNull();
+    expect(screen.getByText(/Grilled chicken salad/)).toBeOnTheScreen();
+  });
+
+  it('says so calmly when no sample idea fits (#171)', () => {
+    setDraft({ countryCode: 'US', dietaryPreferences: ['vegan'] });
+    render(<PreviewStep />);
+    expect(screen.getByText(copy.planNoMeals)).toBeOnTheScreen();
   });
 
   it('summarizes the chosen goal, region, and units', () => {

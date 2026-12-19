@@ -139,11 +139,6 @@ export const onboardingCopy = {
   planSaveError:
     'We could not save your setup. Please check your connection and try again.',
 
-  // Illustrative mock meals (#16). Real, reviewed regional catalogs are Phase 7.
-  mealNigeria1: 'Jollof rice with grilled chicken and sautéed greens',
-  mealNigeria2: 'Moi moi with a side of pap and fruit',
-  mealNigeria3: 'Yam and vegetable sauce with smoked fish',
-  mealGeneral1: 'Oatmeal with berries, yoghurt, and a spoon of nut butter',
-  mealGeneral2: 'Grilled chicken salad with beans and olive oil',
-  mealGeneral3: 'Baked fish with brown rice and steamed vegetables',
+  planNoMeals:
+    'Our sample ideas may not fit what you asked us to leave out, so we are not showing them here.',
 } as const;

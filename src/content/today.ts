@@ -70,7 +70,9 @@ export const todayCopy = {
   loadingLabel: 'Loading your day…',
   errorTitle: 'We could not load your setup',
   errorBody:
-    'Your personalization did not load. You can still explore the ideas below.',
+    'Your meal ideas will be back once we know what to leave out for you. Please try again.',
+  noSampleMeals:
+    'Our sample ideas may not fit what you asked us to leave out, so we are not showing them here.',
   errorRetry: 'Try again',
   setupTitle: 'Personalize your day',
   setupBody: 'Finish setting up your space to see ideas tailored to you.',
