@@ -74,6 +74,10 @@ export function makeFakeClient(options: FakeClientOptions = {}) {
         call.filters.push({ method: 'order', column, value });
         return chain;
       },
+      range: (from: number, to: number) => {
+        call.filters.push({ method: 'range', column: '', value: [from, to] });
+        return chain;
+      },
       single: async () => settle(),
       then: <T>(
         resolve: (value: ReturnType<typeof settle>) => T,

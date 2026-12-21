@@ -9,8 +9,10 @@ export const subscriptionCopy = {
   freeDailyIdeas: 'Your three daily meal ideas',
 
   proTitle: 'More with Pro',
+  // Only what Pro does today (#184, PAY-1). Professional review of guidance is
+  // still open (ADR-0010), so it is not offered or sold here.
   proBody:
-    'Pro adds guidance tailored to you and reviewed by qualified professionals, with more meal ideas and deeper context. Free stays genuinely useful on its own — Pro is here when you want more.',
+    'Pro lets you share posts in Community and send quiet support to other members. Free stays genuinely useful on its own — Pro is here when you want more.',
   proCta: 'Learn about Pro',
   proComingSoon:
     'Pro arrives in a later step. You will always see what is free and what is Pro, and nothing is ever charged without your say-so.',
@@ -18,7 +20,13 @@ export const subscriptionCopy = {
   // Paywall (issue #43).
   paywallTitle: 'More with Pro',
   paywallIntro:
-    'Choose the plan that suits you. Prices come straight from the store in your local currency, and you can cancel anytime. Free stays useful on its own.',
+    'Choose the plan that suits you. Prices come straight from the store in your local currency, and you can cancel anytime.',
+  paywallIncludesTitle: 'What Pro includes today',
+  paywallIncludesPosting: 'Sharing posts in Community',
+  paywallIncludesSupport: 'Sending quiet support to other members’ posts',
+  paywallFreeNote: 'Free stays useful on its own.',
+  paywallLoadingLabel: 'Loading plans',
+  paywallBackToToday: 'Back to Today',
   paywallPerMonth: 'per month',
   paywallPerYear: 'per year',
   paywallChoose: 'Choose this plan',

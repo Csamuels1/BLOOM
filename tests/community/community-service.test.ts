@@ -7,6 +7,7 @@ import {
   listMySupport,
   listPosts,
   listReceivedSupport,
+  POSTS_PAGE_SIZE,
   removeSupport,
   validatePostBody,
 } from '@/features/community';
@@ -33,7 +34,29 @@ describe('listPosts', () => {
     expect(filterValue(call, 'order', 'created_at')).toEqual({
       ascending: false,
     });
-    expect(result).toEqual({ ok: true, value: rows });
+    expect(filterValue(call, 'range', '')).toEqual([0, POSTS_PAGE_SIZE]);
+    expect(result).toEqual({
+      ok: true,
+      value: { posts: rows, hasMore: false },
+    });
+  });
+
+  it('loads one page at a time and says when there are more', async () => {
+    const rows = Array.from({ length: POSTS_PAGE_SIZE + 1 }, (_, i) => ({
+      id: `p${i}`,
+    }));
+    const { client, calls } = makeFakeClient({
+      respond: () => ({ data: rows }),
+    });
+    const result = await listPosts(client, 'recovery', 20);
+    expect(filterValue(calls[0], 'range', '')).toEqual([
+      20,
+      20 + POSTS_PAGE_SIZE,
+    ]);
+    expect(result).toEqual({
+      ok: true,
+      value: { posts: rows.slice(0, POSTS_PAGE_SIZE), hasMore: true },
+    });
   });
 
   it('returns a gentle error on failure', async () => {

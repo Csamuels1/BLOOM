@@ -55,15 +55,27 @@ export const notificationsCopy = {
   dayFriday: 'Fri',
   daySaturday: 'Sat',
 
-  // Clear disable affordance.
-  disableLabel: 'Turn reminders off',
-  disableHint: 'Stops all reminders right away and cancels anything scheduled.',
+  // A plain summary of the schedule, e.g. "Mon, Wed and Fri at 9:00 AM".
+  summaryEveryDay: 'Every day',
+  summaryAnd: 'and',
+  summaryAt: 'at',
+  summaryOff: 'Off',
+  summaryNoDays: 'On, but no days are chosen',
+  // Shown when reminders are on but every day has been unticked (#184).
+  noDaysNote:
+    'No days are chosen, so no reminders will arrive. Pick a day whenever you like.',
+
+  // Switching off is immediate (the switch is the only off control).
   disabledConfirmation: 'Reminders are off. Nothing is scheduled.',
 
   // Permission states — contextual, never pushy.
   deniedTitle: 'Reminders need notification permission',
   deniedBody:
     'BLOOM does not have permission to send notifications, so reminders stay off. You can allow notifications for BLOOM in your device settings whenever you like.',
+  openSettings: 'Open settings',
+  openSettingsHint: 'Opens BLOOM in your phone’s settings.',
+  openSettingsError:
+    'We could not open your phone’s settings from here. You can open them yourself and find BLOOM in the list of apps.',
 
   // Gentle states.
   loadingLabel: 'Loading your reminder settings…',

@@ -1,16 +1,21 @@
-import { useEffect, type ReactNode } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import {
   Body,
+  Button,
   Card,
   EmptyState,
   ErrorState,
+  FieldError,
+  LoadingRegion,
   PageTitle,
   SectionTitle,
   Skeleton,
 } from '@/components';
 import { communityCopy as copy } from '@/content/community';
+import { subscriptionCopy } from '@/content/subscription';
 import { spacing } from '@/design/tokens';
 import { getSupabaseClient, type AppSupabaseClient } from '@/lib/supabase';
 
@@ -31,6 +36,8 @@ export interface CommunityFeedScreenProps {
   composerAttachment?: ReactNode;
   /** Called after a post is created (e.g. to upload its attached image). */
   onPostCreated?: (post: CommunityPost) => Promise<void> | void;
+  /** A short note shown above the posts (e.g. "Blocked…"). */
+  feedNotice?: ReactNode;
 }
 
 /** A gentle, pressure-free note that posting and support are part of Pro. */
@@ -40,6 +47,11 @@ function ProNote() {
       <View style={{ gap: spacing.sm }}>
         <SectionTitle>{copy.proNoteTitle}</SectionTitle>
         <Body>{copy.proNoteBody}</Body>
+        <Button
+          label={subscriptionCopy.proCta}
+          variant="ghost"
+          onPress={() => router.navigate('/paywall')}
+        />
       </View>
     </Card>
   );
@@ -47,12 +59,7 @@ function ProNote() {
 
 function FeedSkeleton() {
   return (
-    <View
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={copy.loadingLabel}
-      style={{ gap: spacing.md }}
-    >
+    <LoadingRegion label={copy.loadingLabel}>
       {[0, 1].map((key) => (
         <Card key={key}>
           <View style={{ gap: spacing.sm }}>
@@ -62,15 +69,16 @@ function FeedSkeleton() {
           </View>
         </Card>
       ))}
-    </View>
+    </LoadingRegion>
   );
 }
 
 /**
- * Community spaces (issue #38). The viewer chooses a space (recovery or gentle
- * weight care); each space has its own feed. Reading is free; posting and quiet
- * support are Pro (shown only when `is_pro()` says so — the server enforces it
- * regardless). There are no counts anywhere on this screen.
+ * Community spaces (issues #38, #184). The viewer chooses a space (recovery or
+ * gentle weight care); each space has its own feed, loaded a page at a time.
+ * Reading is free; posting and quiet support are Pro (shown only when
+ * `is_pro()` says so — the server enforces it regardless). There are no counts
+ * anywhere on this screen.
  */
 export function CommunityFeedScreen({
   client,
@@ -78,11 +86,15 @@ export function CommunityFeedScreen({
   renderActions,
   composerAttachment,
   onPostCreated,
+  feedNotice,
 }: CommunityFeedScreenProps) {
   const ready = useCommunityStore((state) => state.ready);
   const space = useCommunityStore((state) => state.space);
   const posts = useCommunityStore((state) => state.posts);
   const status = useCommunityStore((state) => state.status);
+  const hasMore = useCommunityStore((state) => state.hasMore);
+  const loadingMore = useCommunityStore((state) => state.loadingMore);
+  const moreError = useCommunityStore((state) => state.moreError);
   const viewerId = useCommunityStore((state) => state.viewerId);
   const isPro = useCommunityStore((state) => state.isPro);
   const mySupport = useCommunityStore((state) => state.mySupport);
@@ -91,10 +103,12 @@ export function CommunityFeedScreen({
   const init = useCommunityStore((state) => state.init);
   const chooseSpace = useCommunityStore((state) => state.chooseSpace);
   const load = useCommunityStore((state) => state.load);
+  const loadMore = useCommunityStore((state) => state.loadMore);
   const post = useCommunityStore((state) => state.post);
   const remove = useCommunityStore((state) => state.remove);
   const toggleSupport = useCommunityStore((state) => state.toggleSupport);
   const clearActionError = useCommunityStore((state) => state.clearActionError);
+  const [composerOpen, setComposerOpen] = useState(false);
 
   const resolveClient = (): AppSupabaseClient => client ?? getSupabaseClient();
 
@@ -128,18 +142,34 @@ export function CommunityFeedScreen({
       {ready && space ? (
         <>
           {isPro ? (
-            <PostComposer
-              attachment={composerAttachment}
-              onSubmit={async (body) => {
-                const created = await post(resolveClient(), body);
-                if (!created) return false;
-                await onPostCreated?.(created);
-                return true;
-              }}
-            />
-          ) : (
-            <ProNote />
-          )}
+            <View style={{ gap: spacing.sm }}>
+              {!composerOpen ? (
+                <Button
+                  label={copy.composerTitle}
+                  variant="secondary"
+                  accessibilityHint={copy.composerOpenHint}
+                  onPress={() => setComposerOpen(true)}
+                />
+              ) : null}
+              {/* Hidden, not removed, so closing never loses her words. */}
+              <View style={composerOpen ? undefined : { display: 'none' }}>
+                <PostComposer
+                  attachment={composerAttachment}
+                  onSubmit={async (body) => {
+                    const created = await post(resolveClient(), body);
+                    if (!created) return false;
+                    await onPostCreated?.(created);
+                    return true;
+                  }}
+                />
+                <Button
+                  label={copy.composerClose}
+                  variant="ghost"
+                  onPress={() => setComposerOpen(false)}
+                />
+              </View>
+            </View>
+          ) : null}
 
           {actionError ? (
             <ErrorState
@@ -152,6 +182,8 @@ export function CommunityFeedScreen({
 
           <View style={{ gap: spacing.md }}>
             <SectionTitle>{copy.feedTitle}</SectionTitle>
+
+            {feedNotice}
 
             {isLoading ? <FeedSkeleton /> : null}
 
@@ -188,7 +220,21 @@ export function CommunityFeedScreen({
                 renderActions={renderActions}
               />
             ))}
+
+            {/* A page at a time, never an endless scroll (COM-5). */}
+            {hasMore && posts.length > 0 ? (
+              <Button
+                label={copy.showMore}
+                variant="secondary"
+                loading={loadingMore}
+                onPress={() => void loadMore(resolveClient())}
+              />
+            ) : null}
+            {moreError ? <FieldError message={copy.showMoreError} /> : null}
           </View>
+
+          {/* After the posts, so reading always comes first (COM-6). */}
+          {!isPro ? <ProNote /> : null}
         </>
       ) : null}
     </View>

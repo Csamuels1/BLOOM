@@ -38,15 +38,22 @@ export const communityCopy = {
   loadErrorBody:
     'Something interrupted loading. Nothing you shared is lost — try again when you are ready.',
   retry: 'Try again',
+  // Posts load a page at a time, never as an endless scroll (#184, COM-5).
+  showMore: 'Show more posts',
+  showMoreError: 'We could not load more posts just now. You can try again.',
+  refreshing: 'Refreshing posts',
 
-  // Post card.
+  // Post card. Posts never show a name, but staff and the server know the
+  // author, so we never call a post "anonymous" (#184, COM-2).
   yourPost: 'Your post',
+  memberByline: 'A BLOOM member',
   awaitingReview: 'Awaiting review',
   awaitingReviewBody:
     'Only you can see this until it has been reviewed. Thank you for your patience.',
   deleteAction: 'Delete post',
+  deleteConfirmTitle: 'Delete this post?',
   deleteConfirmBody:
-    'Delete this post? It will be removed from the space. This cannot be undone.',
+    'It will be removed from the space. This cannot be undone.',
   deleteConfirm: 'Yes, delete it',
   deleteCancel: 'Keep it',
   supportAction: 'I am with you',
@@ -57,9 +64,12 @@ export const communityCopy = {
 
   // Composer.
   composerTitle: 'Share something',
+  composerOpenHint: 'Opens a box to write your post.',
+  composerClose: 'Not now',
   composerLabel: 'Your post',
-  composerHint:
-    'Share as much or as little as you like. Posts are reviewed before they appear.',
+  composerHint: 'Share as much or as little as you like.',
+  composerPrivacy:
+    'Your name is not shown with your post. Our team reviews it before others can see it.',
   composerSubmit: 'Share post',
   composerTooLong: 'That is a little long — please shorten it a bit.',
   composerEmpty: 'Write a few words to share.',

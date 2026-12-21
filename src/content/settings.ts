@@ -11,7 +11,6 @@ export const settingsCopy = {
   title: 'Settings',
   intro: 'Your account, privacy, and reminders, all in one calm place.',
   homeLink: 'Settings',
-  backHome: 'Back to home',
   backToSettings: 'Back to settings',
   retry: 'Try again',
   loadingLabel: 'Loading your settings…',
@@ -27,22 +26,43 @@ export const settingsCopy = {
   planError: 'We could not check your plan right now. You can try again.',
   planLink: 'See plans',
   setupLink: 'Set up your space',
+  setupLinkCaption: 'A few gentle questions. You can stop anytime.',
   signOut: 'Sign out',
   signingOut: 'Signing out…',
   signOutError: 'We could not sign you out. Please try again.',
 
-  // ---- Notifications ----
-  notificationsTitle: 'Notifications',
+  // ---- Your space (#184) ----
+  spaceTitle: 'Your space',
+  setupChoicesTitle: 'Your set-up choices',
+  setupGoalLabel: 'Goal',
+  setupUnitsLabel: 'Units',
+  setupRegionLabel: 'Region',
+  setupDietaryLabel: 'Eating preferences',
+  setupAllergensLabel: 'Allergens to avoid',
+  setupNoneChosen: 'None chosen',
+  setupNotSet: 'Not set',
+  setupChangeLink: 'Change your set-up choices',
+  setupChangeCaption: 'Opens set-up, where you can choose again.',
+
+  // ---- Reminders ----
+  notificationsTitle: 'Reminders',
   notificationsBody: 'Choose if and when BLOOM sends gentle reminders.',
   notificationsLink: 'Reminder settings',
 
   // ---- Privacy ----
   privacyTitle: 'Privacy',
   privacyBody:
-    'Your data is private to you. You can take a copy of it or delete it at any time.',
+    'Your data is private to you. Here you can manage who you see in Community and check on reports you have sent.',
+
+  // ---- Your data ----
+  dataTitle: 'Your data',
+  dataBody:
+    'You can take a copy of your data or delete your account at any time.',
   exportData: 'Export my data',
-  exportReady:
-    'Your data is ready. Share a copy to a place you trust; it stays private to you.',
+  exportReady: 'Your copy is ready.',
+  // Shown before anything is shared (#184, SET-3).
+  exportPrivacyNote:
+    'This copy includes your health notes. Choose somewhere only you can see.',
   exportShare: 'Share a copy',
   exportShareError:
     'We could not open sharing on this device. Please try again.',
@@ -65,16 +85,13 @@ export const settingsCopy = {
     'We could not save that change, so nothing changed. Please try again.',
   preferencesLoadError:
     'We could not load your privacy preferences. Your settings are unchanged.',
-  preferencesEmptyTitle: 'Nothing to set yet',
   preferencesEmptyBody:
     'Once you set up your space, your privacy preferences appear here.',
-  preferencesEmptyAction: 'Set up your space',
 
   blockedLink: 'Blocked members',
   reportsLink: 'Your reports',
 
   // ---- Legal ----
-  legalTitle: 'Legal',
   privacyPolicyLink: 'Privacy policy',
   termsLink: 'Terms of use',
   privacyPolicyTitle: 'Privacy policy',
@@ -98,9 +115,33 @@ export const settingsCopy = {
   photoCreditsLinkError:
     'We could not open that link on this device. Please try again.',
 
-  // ---- Help ----
-  helpTitle: 'Help',
+  // ---- Help and legal ----
+  helpTitle: 'Help and legal',
+  // A way to contact the BLOOM team waits on an owner address (#184, SUP-3).
   helpBody:
-    'If something is not working, or things feel hard right now, you do not have to figure it out alone.',
+    'If things feel hard right now, you do not have to figure it out alone.',
   supportLink: 'Talk to someone',
+
+  // ---- The readable data export (#184, SET-3) ----
+  exportFileTitle: 'Your BLOOM data',
+  exportFileName: 'bloom-data',
+  exportedOn: 'Exported on',
+  exportFileNote:
+    'This copy includes your health notes. Keep it somewhere only you can see.',
+  exportSectionSetup: 'Your set-up choices',
+  exportSectionWeights: 'Weight entries',
+  exportSectionCycle: 'Cycle start dates',
+  exportSectionPosts: 'Your community posts',
+  exportSectionReports: 'Reports you sent',
+  exportSectionBlocks: 'Members you blocked',
+  exportSectionPlan: 'Your plan',
+  exportNothingYet: 'Nothing here yet.',
+  exportBlockedOn: 'A member, blocked on',
+  exportPostAwaiting: 'awaiting review',
+  exportPostRemoved: 'removed',
+  exportReportReason: 'Reason',
+  exportReportStatus: 'Status',
+  exportFullCopyTitle: 'Full copy',
+  exportFullCopyNote:
+    'Everything above, and the rest of what BLOOM holds for you, in a format other apps can read.',
 } as const;

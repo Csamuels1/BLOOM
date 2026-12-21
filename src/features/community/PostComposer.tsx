@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import {
+  Body,
   Button,
   Caption,
   Card,
@@ -63,6 +64,8 @@ export function PostComposer({ onSubmit, attachment }: PostComposerProps) {
     <Card>
       <View style={{ gap: spacing.md }}>
         <SectionTitle>{copy.composerTitle}</SectionTitle>
+        {/* How visible she is, said before she writes (#184, COM-2). */}
+        <Body>{copy.composerPrivacy}</Body>
         <TextField
           label={copy.composerLabel}
           hint={copy.composerHint}
@@ -74,6 +77,8 @@ export function PostComposer({ onSubmit, attachment }: PostComposerProps) {
           }}
           error={validation ?? undefined}
           multiline
+          // About 120dp tall, so a few lines fit before it scrolls (COM-6).
+          numberOfLines={5}
           maxLength={MAX_POST_LENGTH}
           textAlignVertical="top"
         />
@@ -84,7 +89,7 @@ export function PostComposer({ onSubmit, attachment }: PostComposerProps) {
           onPress={() => void handleSubmit()}
         />
         {posted ? (
-          <Caption color="sage" accessibilityLiveRegion="polite" role="status">
+          <Caption color="plum" accessibilityLiveRegion="polite" role="status">
             {copy.composerPosted}
           </Caption>
         ) : null}

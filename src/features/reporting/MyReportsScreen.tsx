@@ -7,8 +7,10 @@ import {
   Card,
   EmptyState,
   ErrorState,
+  LoadingRegion,
   PageTitle,
   SectionTitle,
+  Skeleton,
 } from '@/components';
 import { reportingCopy as copy } from '@/content/reporting';
 import { spacing } from '@/design/tokens';
@@ -71,9 +73,14 @@ export function MyReportsScreen({ client }: MyReportsScreenProps) {
       </View>
 
       {isLoading ? (
-        <Caption color="plum" accessibilityRole="progressbar">
-          {copy.loadingLabel}
-        </Caption>
+        <LoadingRegion label={copy.loadingLabel}>
+          {[0, 1].map((key) => (
+            <Card key={key}>
+              <Skeleton width="50%" height={18} />
+              <Skeleton height={14} />
+            </Card>
+          ))}
+        </LoadingRegion>
       ) : null}
 
       {isLoadError ? (

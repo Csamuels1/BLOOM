@@ -85,10 +85,10 @@ describe('home → settings flow', () => {
     expect(await screen.findByText(settingsCopy.title)).toBeOnTheScreen();
     expect(view.getPathname()).toBe('/settings');
     expect(screen.getByText('mia@example.com')).toBeOnTheScreen();
-    expect(await screen.findByRole('checkbox')).toHaveProp(
-      'accessibilityState',
-      { checked: true },
-    );
+    expect(await screen.findByRole('switch')).toHaveProp('accessibilityState', {
+      checked: true,
+      disabled: false,
+    });
 
     fireEvent.press(screen.getByLabelText(settingsCopy.privacyPolicyLink));
     expect(

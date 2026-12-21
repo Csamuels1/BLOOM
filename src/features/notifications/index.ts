@@ -30,6 +30,11 @@ export {
   NOTIFICATION_STORAGE_KEY,
 } from './notificationStore';
 export {
+  WEEKDAY_LABELS,
+  describeDays,
+  describeSchedule,
+} from './scheduleSummary';
+export {
   NotificationSettings,
   type NotificationSettingsProps,
 } from './NotificationSettings';

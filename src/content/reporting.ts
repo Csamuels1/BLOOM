@@ -12,6 +12,10 @@ export const reportingCopy = {
   reportActionLabel: 'Report this post',
   blockAction: 'Block',
   blockActionLabel: 'Block this member',
+  // One quiet button per post opens these options in a sheet (#184, COM-3).
+  moreOptionsLabel: 'More options for this post',
+  optionsTitle: 'Options for this post',
+  closeOptions: 'Close',
 
   // Report sheet.
   reportTitle: 'Report this post',
@@ -65,8 +69,9 @@ export const reportingCopy = {
   blockedMemberFallback: 'A member',
   blockedSince: 'Blocked on',
   unblockAction: 'Unblock',
+  unblockConfirmTitle: 'Unblock this member?',
   unblockConfirmBody:
-    'Unblock this member? You will be able to see each other’s posts again. They won’t be told.',
+    'You will be able to see each other’s posts again. They won’t be told.',
   unblockConfirm: 'Unblock',
   unblockCancel: 'Keep blocked',
   unblockErrorBody: 'We could not unblock just now. Please try again.',

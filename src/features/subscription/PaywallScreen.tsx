@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import {
@@ -8,8 +9,11 @@ import {
   Card,
   EmptyState,
   ErrorState,
+  FieldError,
+  LoadingRegion,
   PageTitle,
   SectionTitle,
+  Skeleton,
 } from '@/components';
 import { subscriptionCopy as copy } from '@/content/subscription';
 import { spacing } from '@/design/tokens';
@@ -24,11 +28,66 @@ function periodLabel(period: BillingPeriod): string | null {
   return null;
 }
 
-function PackageRow({ pkg }: { pkg: PaywallPackage }) {
-  const purchase = usePurchasesStore((s) => s.purchase);
-  const actionStatus = usePurchasesStore((s) => s.actionStatus);
-  const busy = actionStatus === 'purchasing' || actionStatus === 'restoring';
+/** Only what Pro does today; nothing that is still being reviewed (PAY-1). */
+function ProIncludes() {
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <SectionTitle accessibilityRole="header">
+        {copy.paywallIncludesTitle}
+      </SectionTitle>
+      <View accessibilityRole="list" style={{ gap: spacing.xs }}>
+        {[copy.paywallIncludesPosting, copy.paywallIncludesSupport].map(
+          (item) => (
+            <Body key={item}>{`\u2022 ${item}`}</Body>
+          ),
+        )}
+      </View>
+      <Body>{copy.paywallFreeNote}</Body>
+    </View>
+  );
+}
+
+function Header() {
+  return (
+    <>
+      <View style={{ gap: spacing.xs }}>
+        <PageTitle>{copy.paywallTitle}</PageTitle>
+        <Body>{copy.paywallIntro}</Body>
+      </View>
+      <ProIncludes />
+    </>
+  );
+}
+
+function PlansSkeleton() {
+  return (
+    <LoadingRegion label={copy.paywallLoadingLabel}>
+      {[0, 1].map((key) => (
+        <Card key={key} tone="plain" style={{ gap: spacing.sm }}>
+          <Skeleton width="45%" height={18} />
+          <Skeleton width="30%" height={14} />
+          <Skeleton height={48} />
+        </Card>
+      ))}
+    </LoadingRegion>
+  );
+}
+
+function PackageRow({
+  pkg,
+  chosen,
+  busy,
+  onChoose,
+}: {
+  pkg: PaywallPackage;
+  /** True for the plan she tapped; only it shows progress. */
+  chosen: boolean;
+  /** True while any purchase or restore runs. */
+  busy: boolean;
+  onChoose: () => void;
+}) {
   const label = periodLabel(pkg.period);
+  const purchasing = busy && chosen;
 
   return (
     <Card tone="plain" style={{ gap: spacing.sm }}>
@@ -38,11 +97,15 @@ function PackageRow({ pkg }: { pkg: PaywallPackage }) {
         {label ? ` ${label}` : ''}
       </Body>
       <Button
-        label={busy ? copy.paywallPurchasing : copy.paywallChoose}
+        label={purchasing ? copy.paywallPurchasing : copy.paywallChoose}
+        accessibilityLabel={
+          purchasing
+            ? copy.paywallPurchasing
+            : `${copy.paywallChoose}: ${pkg.title}`
+        }
+        loading={purchasing}
         disabled={busy}
-        onPress={() => {
-          void purchase(pkg.id);
-        }}
+        onPress={onChoose}
       />
     </Card>
   );
@@ -52,12 +115,14 @@ export function PaywallScreen() {
   const userId = useAuthStore((s) => s.session?.user.id);
   const init = usePurchasesStore((s) => s.init);
   const loadOfferings = usePurchasesStore((s) => s.loadOfferings);
+  const purchase = usePurchasesStore((s) => s.purchase);
   const restore = usePurchasesStore((s) => s.restore);
   const available = usePurchasesStore((s) => s.available);
   const status = usePurchasesStore((s) => s.status);
   const actionStatus = usePurchasesStore((s) => s.actionStatus);
   const message = usePurchasesStore((s) => s.message);
   const viewModel = usePurchasesStore((s) => s.viewModel);
+  const [chosenId, setChosenId] = useState<string | null>(null);
 
   useEffect(() => {
     if (userId) void init(userId);
@@ -65,9 +130,9 @@ export function PaywallScreen() {
 
   if (status === 'loading' || status === 'idle') {
     return (
-      <View style={{ gap: spacing.md }}>
-        <PageTitle>{copy.paywallTitle}</PageTitle>
-        <Body accessibilityLiveRegion="polite">{copy.paywallIntro}</Body>
+      <View style={{ gap: spacing.lg }}>
+        <Header />
+        <PlansSkeleton />
       </View>
     );
   }
@@ -88,6 +153,10 @@ export function PaywallScreen() {
         <Body accessibilityLiveRegion="polite">
           {copy.paywallPurchasedBody}
         </Body>
+        <Button
+          label={copy.paywallBackToToday}
+          onPress={() => router.navigate('/')}
+        />
       </View>
     );
   }
@@ -96,10 +165,7 @@ export function PaywallScreen() {
 
   return (
     <View style={{ gap: spacing.lg }}>
-      <View style={{ gap: spacing.xs }}>
-        <PageTitle>{copy.paywallTitle}</PageTitle>
-        <Body>{copy.paywallIntro}</Body>
-      </View>
+      <Header />
 
       {status === 'error' ? (
         <ErrorState
@@ -115,9 +181,7 @@ export function PaywallScreen() {
         </Caption>
       ) : null}
       {actionStatus === 'error' && message ? (
-        <Caption color="terracotta" accessibilityLiveRegion="polite">
-          {message}
-        </Caption>
+        <FieldError message={message} />
       ) : null}
 
       {status === 'ready' && viewModel.packages.length === 0 ? (
@@ -128,25 +192,36 @@ export function PaywallScreen() {
       ) : (
         <View style={{ gap: spacing.md }}>
           {viewModel.packages.map((pkg) => (
-            <PackageRow key={pkg.id} pkg={pkg} />
+            <PackageRow
+              key={pkg.id}
+              pkg={pkg}
+              chosen={chosenId === pkg.id}
+              busy={busy}
+              onChoose={() => {
+                setChosenId(pkg.id);
+                void purchase(pkg.id);
+              }}
+            />
           ))}
         </View>
       )}
 
-      {viewModel.packages.length > 0 ? (
-        <Button
-          label={
-            actionStatus === 'restoring'
-              ? copy.paywallRestoring
-              : copy.paywallRestore
-          }
-          variant="ghost"
-          disabled={busy}
-          onPress={() => {
-            void restore();
-          }}
-        />
-      ) : null}
+      {/* Always offered, even when plans fail to load: a past purchase must
+          stay restorable. */}
+      <Button
+        label={
+          actionStatus === 'restoring'
+            ? copy.paywallRestoring
+            : copy.paywallRestore
+        }
+        variant="ghost"
+        loading={actionStatus === 'restoring'}
+        disabled={busy}
+        onPress={() => {
+          setChosenId(null);
+          void restore();
+        }}
+      />
 
       <View style={{ gap: spacing.xs }}>
         <Caption>{copy.paywallManage}</Caption>

@@ -1,9 +1,18 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { KeyboardSafeScrollView } from '@/components';
+import {
+  Body,
+  Button,
+  ButtonRow,
+  Card,
+  FieldError,
+  KeyboardSafeScrollView,
+} from '@/components';
+import { communityCopy } from '@/content/community';
 import { communityMediaCopy } from '@/content/communityMedia';
+import { reportingCopy } from '@/content/reporting';
 import { colors, spacing } from '@/design/tokens';
 import { useAuthStore } from '@/features/auth';
 import {
@@ -40,6 +49,17 @@ export default function CommunityRoute() {
   const [mediaByPost, setMediaByPost] = useState<Record<string, PostMedia[]>>(
     {},
   );
+  // The post that saved without its image, so the image can be retried for
+  // that same post instead of writing it again (#184, COM-4).
+  const [unattachedPostId, setUnattachedPostId] = useState<string | null>(null);
+  const [blockedNotice, setBlockedNotice] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const refresh = async () => {
+    setRefreshing(true);
+    await useCommunityStore.getState().load(getSupabaseClient());
+    setRefreshing(false);
+  };
 
   // Load media for the posts currently in the feed (RLS decides what's visible).
   const postKey = posts.map((post) => post.id).join(',');
@@ -63,33 +83,79 @@ export default function CommunityRoute() {
     };
   }, [postKey]);
 
-  // After a post is created, attach its image (the post stays posted even if
-  // the image upload fails; the member sees a gentle note).
-  const onPostCreated = async (post: CommunityPost) => {
+  // Attach the chosen image to a saved post. The post stays posted even if
+  // the image fails; she can then retry for that post or leave it.
+  const attachImage = async (postId: string) => {
     if (!media || !userId) return;
     setUploading(true);
     setMediaError(null);
     const result = await uploadPostMedia(
       getSupabaseClient(),
       userId,
-      post.id,
+      postId,
       media,
     );
     setUploading(false);
     if (result.ok) {
       setMedia(null);
+      setUnattachedPostId(null);
       setMediaByPost((prev) => ({
         ...prev,
-        [post.id]: [...(prev[post.id] ?? []), result.media],
+        [postId]: [...(prev[postId] ?? []), result.media],
       }));
+    } else if (result.kind === 'invalid') {
+      // Trying the same file again cannot help; she can leave it or pick again.
+      setUnattachedPostId(postId);
+      setMediaError(invalidReasonMessage(result.reason));
     } else {
-      setMediaError(
-        result.kind === 'invalid'
-          ? invalidReasonMessage(result.reason)
-          : communityMediaCopy.uploadError,
-      );
+      setUnattachedPostId(postId);
+      setMediaError(communityMediaCopy.uploadErrorPosted);
     }
   };
+
+  const onPostCreated = async (post: CommunityPost) => {
+    await attachImage(post.id);
+  };
+
+  const leaveWithoutImage = () => {
+    setUnattachedPostId(null);
+    setMediaError(null);
+    setMedia(null);
+  };
+
+  const attachment = unattachedPostId ? (
+    <View style={{ gap: spacing.sm }}>
+      <FieldError
+        message={mediaError ?? communityMediaCopy.uploadErrorPosted}
+      />
+      <ButtonRow>
+        <Button
+          label={communityMediaCopy.retryImage}
+          variant="secondary"
+          loading={uploading}
+          disabled={!media}
+          onPress={() => void attachImage(unattachedPostId)}
+        />
+        <Button
+          label={communityMediaCopy.leaveWithoutImage}
+          variant="ghost"
+          disabled={uploading}
+          onPress={leaveWithoutImage}
+        />
+      </ButtonRow>
+    </View>
+  ) : (
+    <PostMediaPicker
+      value={media}
+      onChange={(asset) => {
+        setMedia(asset);
+        setMediaError(null);
+      }}
+      disabled={uploading}
+      uploading={uploading}
+      errorMessage={mediaError}
+    />
+  );
 
   return (
     <SafeAreaView
@@ -97,7 +163,16 @@ export default function CommunityRoute() {
       edges={['top', 'left', 'right']}
       style={{ flex: 1, backgroundColor: colors.ivory }}
     >
-      <KeyboardSafeScrollView contentContainerStyle={{ flexGrow: 1 }}>
+      <KeyboardSafeScrollView
+        contentContainerStyle={{ flexGrow: 1 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void refresh()}
+            accessibilityLabel={communityCopy.refreshing}
+          />
+        }
+      >
         <View
           style={{
             flex: 1,
@@ -109,17 +184,22 @@ export default function CommunityRoute() {
           }}
         >
           <CommunityFeedScreen
-            composerAttachment={
-              <PostMediaPicker
-                value={media}
-                onChange={(asset) => {
-                  setMedia(asset);
-                  setMediaError(null);
-                }}
-                disabled={uploading}
-                uploading={uploading}
-                errorMessage={mediaError}
-              />
+            composerAttachment={attachment}
+            feedNotice={
+              blockedNotice ? (
+                <Card
+                  tone="plain"
+                  accessibilityLiveRegion="polite"
+                  style={{ gap: spacing.sm }}
+                >
+                  <Body>{reportingCopy.blockedDone}</Body>
+                  <Button
+                    label={communityCopy.dismiss}
+                    variant="ghost"
+                    onPress={() => setBlockedNotice(false)}
+                  />
+                </Card>
+              ) : null
             }
             onPostCreated={onPostCreated}
             renderMedia={(post) => (
@@ -134,6 +214,9 @@ export default function CommunityRoute() {
                 authorId={post.author_id}
                 currentUserId={userId}
                 onBlocked={() => {
+                  // The post disappears with its author, so the note shows
+                  // above the feed where it can be read.
+                  setBlockedNotice(true);
                   // Refresh the feed so the blocked member's posts drop out now.
                   void useCommunityStore.getState().load(getSupabaseClient());
                 }}
