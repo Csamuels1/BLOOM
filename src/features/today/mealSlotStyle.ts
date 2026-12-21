@@ -1,3 +1,4 @@
+import { todayCopy as copy } from '@/content/today';
 import { colors } from '@/design/tokens';
 import type { MealSlot } from '@/features/recommendations';
 
@@ -77,6 +78,21 @@ export function isMealSlot(value: unknown): value is MealSlot {
  */
 export function mealSlotStyle(slot: string | null | undefined): MealSlotStyle {
   return isMealSlot(slot) ? SLOT_STYLES[slot] : FALLBACK_MEAL_SLOT_STYLE;
+}
+
+const SLOT_LABELS: Record<MealSlot, string> = {
+  breakfast: copy.mealSlotBreakfast,
+  lunch: copy.mealSlotLunch,
+  dinner: copy.mealSlotDinner,
+  snack: copy.mealSlotSnack,
+};
+
+/**
+ * The plain name of a slot, e.g. "Breakfast" (#181, TOD-8), so a card says
+ * which meal it is in words, not only by its colour band. Null when unknown.
+ */
+export function mealSlotLabel(slot: string | null | undefined): string | null {
+  return isMealSlot(slot) ? SLOT_LABELS[slot] : null;
 }
 
 /**

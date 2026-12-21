@@ -7,46 +7,64 @@
 // speak about gentle trends over weeks. Meals are ideas to explore, never rules,
 // and never framed as "good" or "bad" food.
 export const todayCopy = {
-  // Header — a calm daily overview, not a performance dashboard.
+  // Header — a calm daily overview, not a performance dashboard. The tab bar
+  // already says "Today", so the screen leads with the greeting instead (#181).
+  // `title` remains for the tab-free contexts that still name the screen.
   title: 'Today',
-  intro: 'A gentle overview of your day — no scores, no pressure.',
+  intro: 'No scores, no pressure. Just your day, gently.',
+
+  // Support, one tap from the top of Today (#181, TOD-2). The button's label
+  // is supportCopy.title ("Talk to someone"), so the two always match.
+  talkToSomeoneHint: 'Opens people and places who can help.',
 
   // Time-of-day greeting (#151), chosen from the device clock only — never from
-  // location. Hours before dawn fall under "evening" so night feeds are met
-  // softly rather than with an early "morning".
+  // location. The small hours (00:00–04:59) get their own quiet greeting
+  // (#181, TOD-10) that assumes nothing about why she is awake.
   greetingMorning: 'Good morning',
   greetingAfternoon: 'Good afternoon',
   greetingEvening: 'Good evening',
+  greetingNight: 'Hello. These are quiet hours.',
 
   // Daily gentle note (#151). The notes themselves are in `todayDailyNotes`.
   dailyNoteLabel: 'A gentle note for today',
+  dailyNoteLabelNight: 'A gentle note for tonight',
 
-  // Trend context. In this phase there is no personal weight data yet; this card
-  // sets the supportive frame that keeps daily ups and downs out of the spotlight.
+  // Trend context (#181, TOD-4). Reads her real weight entries but never shows
+  // a weight number on Today: only a calm, weeks-not-days sentence.
   trendTitle: 'The bigger picture',
   trendBody:
     'Your body changes from day to day for all sorts of reasons. BLOOM looks at gentle trends over weeks, so a single day never defines your progress.',
   trendPending:
     'Once you start logging, your weekly trend will appear here — calmly, and in your own time.',
+  trendFirstWeek:
+    'Your first week is noted. A gentle trend takes shape over time.',
+  trendWeeksNote: 'Drawn from weekly averages, so no single day decides it.',
+  trendLoadingLabel: 'Loading the bigger picture',
 
-  // Quick log. Real logging arrives in the next phase (Phase 6); we are honest
-  // about that rather than showing a fake success.
+  // Quick log (#181, TOD-5): weight logging is open; meal notes are not built
+  // yet, so there is no meal-note button anywhere on Today.
   quickLogTitle: 'Quick log',
   quickLogWeight: 'Log a weight',
-  quickLogMeal: 'Note a meal',
-  quickLogComingSoon:
-    'Logging opens in the next step of your journey. Nothing to do today.',
 
-  // Meals — ideas, not rules.
-  mealsTitle: 'Meal ideas for today',
-  mealsIntro:
-    'A few ideas to explore. Eat in the way that feels good and sustainable for you.',
+  // Meals — ideas, not rules. The meal for this time of day leads (#181,
+  // TOD-1); the rest sit below as compact rows.
+  mealsNowTitle: 'For right now',
+  mealsLaterTitle: 'Later today',
   mealsDisclaimer:
     'Example ideas only, not medical advice. Real regional meal guidance is reviewed by qualified professionals before launch.',
   mealCaloriesLabel: 'Approx.',
   mealCaloriesUnit: 'kcal',
+  // Spoken form of the calorie range in a meal's accessibility label (TOD-8).
+  mealCaloriesSpokenJoin: 'to',
+  // Only shown if a caller passes a meal-note action; Today does not (TOD-5).
   mealLog: 'Note this meal',
-  mealExpandHint: 'Shows ingredients and a quick note action.',
+  mealExpandHint: 'Shows what goes into it.',
+  mealCompactHint: 'Opens the full idea with what goes into it.',
+  // Slot names, shown above each meal's name (TOD-8).
+  mealSlotBreakfast: 'Breakfast',
+  mealSlotLunch: 'Lunch',
+  mealSlotDinner: 'Dinner',
+  mealSlotSnack: 'Snack',
 
   // Test builds only (#159): shown whenever Today is rotating the unreviewed
   // draft catalog (ADR-0010). Production never shows drafts, so never this.
@@ -74,12 +92,22 @@ export const todayCopy = {
   noSampleMeals:
     'Our sample ideas may not fit what you asked us to leave out, so we are not showing them here.',
   errorRetry: 'Try again',
-  setupTitle: 'Personalize your day',
-  setupBody: 'Finish setting up your space to see ideas tailored to you.',
-  setupCta: 'Set up your space',
 
-  // Account section (de-emphasized, below the overview).
-  accountTitle: 'Your account',
+  // Setup, first on Today while it is unfinished (#181, TOD-3). Never a forced
+  // redirect: she can always choose to look around first.
+  setupTitle: "Let's make this yours",
+  setupBody: 'A few gentle questions. You can stop and come back anytime.',
+  setupCta: 'Set up your space',
+  setupResumeCta: 'Carry on where you left off',
+  // Kept for the pregnancy path, whose Today view is not yet decided: it keeps
+  // the earlier setup card unchanged.
+  setupTitleLegacy: 'Personalize your day',
+  setupBodyLegacy: 'Finish setting up your space to see ideas tailored to you.',
+
+  // Other places, below the day itself (#181, TOD-1).
+  moreTitle: 'More for you',
+  moreCycleCaption: 'Notes on your cycle, only if you want them.',
+  morePhotosCaption: 'Kept private to you, never shared.',
 } as const;
 
 /**
@@ -102,4 +130,18 @@ export const todayDailyNotes: readonly string[] = [
   'A short rest when you can find one is worth more than a long to-do list.',
   'Be as patient with yourself as you would be with a dear friend.',
   'Reaching out to someone you trust can make today feel a little lighter.',
+];
+
+/**
+ * Notes for the small hours, 00:00–04:59 (#181, TOD-10), rotated by calendar
+ * date like the daily notes. Kind and short, and they assume nothing: not
+ * feeding, not a crying baby, not why she is awake. Checked by
+ * tests/today/today-greeting.test.tsx.
+ */
+export const todayNightNotes: readonly string[] = [
+  'Being awake at this hour is hard. Be gentle with yourself.',
+  'Nothing here needs you tonight.',
+  'Whatever brought you here at this hour, you are welcome.',
+  'The night can feel long. Morning will come in its own time.',
+  'If you can rest, even for a little while, that is enough.',
 ];

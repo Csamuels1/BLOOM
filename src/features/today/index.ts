@@ -1,4 +1,4 @@
-export { TodayScreen, default } from './TodayScreen';
+export { TodayScreen, default, type TodayMoreRow } from './TodayScreen';
 export {
   mockMealsForRegion,
   regionForCountry,

@@ -1,8 +1,11 @@
-import { View } from 'react-native';
+import { useState } from 'react';
+import { LayoutAnimation, View } from 'react-native';
 
-import { Body, Caption, Card, SectionTitle } from '@/components';
+import { Body, Button, Caption, Card, SectionTitle } from '@/components';
 import { postpartumCopy } from '@/content/postpartum';
+import { motion } from '@/design/motion';
 import { colors, spacing } from '@/design/tokens';
+import { useReducedMotion } from '@/design/useReducedMotion';
 import { useProfileStore } from '@/features/profile';
 
 import {
@@ -17,13 +20,21 @@ import {
 } from './feedingAdjustments';
 
 /**
- * Gentle, presentational recovery-context card (issue #35).
+ * Gentle, presentational recovery-context card (issues #35, #181).
  *
  * Renders the NON-DIAGNOSTIC recovery note and the draft feeding adjustment for
- * the loaded profile, always with the honest draft disclaimer. It diagnoses
- * nothing, pressures no pace, and shows no target. All copy comes from
- * src/content/postpartum.ts. The pure logic in ./context and ./feedingAdjustments
- * decides what is safe to show; this component only lays it out.
+ * the loaded profile, always with the honest draft disclaimer beside them. It
+ * diagnoses nothing, pressures no pace, and shows no target. All copy comes
+ * from src/content/postpartum.ts. The pure logic in ./context and
+ * ./feedingAdjustments decides what is safe to show; this component only lays
+ * it out.
+ *
+ * #181 (TOD-7): every line is its own readable element (the card is no longer
+ * one element labelled with the narrative alone, which hid the feeding range
+ * and the disclaimer from screen readers). It opens on the first sentence with
+ * a "Read more" button; the feeding section appears only when an allowance
+ * applies. The kcal figures are unreviewed drafts with no environment gate and
+ * need an owner decision before production; they are deliberately unchanged.
  */
 
 const POSTPARTUM_STATUSES: readonly PostpartumStatus[] = [
@@ -50,6 +61,19 @@ function asFeedingContext(value: string | null): FeedingContext | null {
   return FEEDING_CONTEXTS.find((context) => context === value) ?? null;
 }
 
+/**
+ * Split a narrative into its first sentence and the rest, so the card can open
+ * short. A narrative with one sentence has no rest.
+ */
+export function splitFirstSentence(text: string): {
+  first: string;
+  rest: string;
+} {
+  const match = /^(.+?[.!?])(?:\s+)(.+)$/s.exec(text.trim());
+  if (!match) return { first: text.trim(), rest: '' };
+  return { first: match[1] ?? '', rest: match[2] ?? '' };
+}
+
 export interface PostpartumContextCardProps {
   /** Optional overrides, primarily for previews and tests. */
   readonly context?: RecoveryContext;
@@ -61,6 +85,8 @@ export function PostpartumContextCard({
   adjustment,
 }: PostpartumContextCardProps) {
   const profile = useProfileStore((state) => state.profile);
+  const reduceMotion = useReducedMotion();
+  const [expanded, setExpanded] = useState(false);
 
   const resolvedContext =
     context ??
@@ -74,32 +100,61 @@ export function PostpartumContextCard({
     getFeedingAdjustment(asFeedingContext(profile?.feeding_context ?? null));
 
   const showAllowance = resolvedAdjustment.allowance.max > 0;
+  const { first, rest } = splitFirstSentence(resolvedContext.narrative);
+
+  const toggle = () => {
+    if (!reduceMotion) {
+      LayoutAnimation.configureNext(
+        LayoutAnimation.create(
+          motion.duration.gentle,
+          LayoutAnimation.Types.easeInEaseOut,
+          LayoutAnimation.Properties.opacity,
+        ),
+      );
+    }
+    setExpanded((value) => !value);
+  };
 
   return (
-    <Card accessible accessibilityLabel={resolvedContext.narrative}>
-      <Caption color="terracotta">{postpartumCopy.cardLabel}</Caption>
+    <Card testID="postpartum-context-card">
+      <Caption color="plum">{postpartumCopy.cardLabel}</Caption>
       <SectionTitle>{postpartumCopy.cardHeading}</SectionTitle>
-      <Body>{resolvedContext.narrative}</Body>
+      <Body>{first}</Body>
 
-      <View style={{ gap: spacing.xs, marginTop: spacing.sm }}>
-        <SectionTitle>{postpartumCopy.adjustmentsHeading}</SectionTitle>
-        <Body>{resolvedAdjustment.reason}</Body>
-        {showAllowance ? (
-          <Caption color="plum">
-            {`${resolvedAdjustment.allowance.min}–${resolvedAdjustment.allowance.max} kcal`}
-          </Caption>
-        ) : null}
-      </View>
+      {expanded ? (
+        <>
+          {rest ? <Body>{rest}</Body> : null}
 
-      <View
-        style={{
-          marginTop: spacing.sm,
-          paddingTop: spacing.sm,
-          borderTopWidth: 1,
-          borderTopColor: colors.mutedSage,
-        }}
-      >
-        <Caption color="plum">{postpartumCopy.draftDisclaimer}</Caption>
+          {showAllowance ? (
+            <View style={{ gap: spacing.xs, marginTop: spacing.sm }}>
+              <SectionTitle>{postpartumCopy.adjustmentsHeading}</SectionTitle>
+              <Body>{resolvedAdjustment.reason}</Body>
+              <Caption color="plum">
+                {`${resolvedAdjustment.allowance.min}–${resolvedAdjustment.allowance.max} kcal`}
+              </Caption>
+            </View>
+          ) : null}
+
+          <View style={{ marginTop: spacing.sm, gap: spacing.sm }}>
+            {/* Plum at 20%: visible on muted sage, unlike a sage line. */}
+            <View
+              accessible={false}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{ height: 1, backgroundColor: colors.plum, opacity: 0.2 }}
+            />
+            <Caption color="plum">{postpartumCopy.draftDisclaimer}</Caption>
+          </View>
+        </>
+      ) : null}
+
+      <View style={{ alignSelf: 'flex-start' }}>
+        <Button
+          label={expanded ? postpartumCopy.readLess : postpartumCopy.readMore}
+          variant="ghost"
+          accessibilityState={{ expanded }}
+          onPress={toggle}
+        />
       </View>
     </Card>
   );

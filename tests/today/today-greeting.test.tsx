@@ -1,12 +1,18 @@
 import { render, screen } from '@testing-library/react-native';
 
-import { todayCopy as copy, todayDailyNotes } from '@/content/today';
+import {
+  todayCopy as copy,
+  todayDailyNotes,
+  todayNightNotes,
+} from '@/content/today';
 import { useProfileStore } from '@/features/profile';
 import { TodayScreen } from '@/features/today';
 import {
   calendarDayNumber,
+  clockKeyFor,
   dailyNoteFor,
   greetingFor,
+  noteFor,
   timeOfDayFor,
 } from '@/features/today/greeting';
 
@@ -30,8 +36,9 @@ function at(
 
 describe('timeOfDayFor / greetingFor — boundary hours', () => {
   it.each([
-    [0, 0, 'evening'],
-    [4, 59, 'evening'],
+    [0, 0, 'night'],
+    [3, 0, 'night'],
+    [4, 59, 'night'],
     [5, 0, 'morning'],
     [11, 59, 'morning'],
     [12, 0, 'afternoon'],
@@ -46,6 +53,7 @@ describe('timeOfDayFor / greetingFor — boundary hours', () => {
     expect(greetingFor(at(2026, 11, 26, 8))).toBe(copy.greetingMorning);
     expect(greetingFor(at(2026, 11, 26, 13))).toBe(copy.greetingAfternoon);
     expect(greetingFor(at(2026, 11, 26, 20))).toBe(copy.greetingEvening);
+    expect(greetingFor(at(2026, 11, 26, 3))).toBe(copy.greetingNight);
   });
 });
 
@@ -154,6 +162,61 @@ describe('daily notes — voice', () => {
   );
 });
 
+describe('night notes (TOD-10)', () => {
+  // As above, plus nothing that assumes why she is awake: no feeding, no baby
+  // waking, no crying.
+  const assumptions = [
+    'feed',
+    'feeding',
+    'breast',
+    'bottle',
+    'formula',
+    'nurse',
+    'nursing',
+    'baby',
+    'crying',
+    'should',
+    'must',
+    'weight',
+    'body',
+  ];
+
+  it('keeps a short reviewed set', () => {
+    expect(todayNightNotes.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(todayNightNotes).size).toBe(todayNightNotes.length);
+    for (const note of todayNightNotes) {
+      expect(note.length).toBeLessThanOrEqual(90);
+    }
+  });
+
+  it.each(todayNightNotes.map((note) => [note]))(
+    'keeps "%s" free of assumptions',
+    (note) => {
+      for (const word of assumptions) {
+        expect(note.toLowerCase()).not.toMatch(new RegExp(`\\b${word}\\b`));
+      }
+    },
+  );
+
+  it('uses a night note from midnight to 04:59 and the day note after', () => {
+    expect(todayNightNotes).toContain(noteFor(at(2026, 11, 26, 0, 0)));
+    expect(todayNightNotes).toContain(noteFor(at(2026, 11, 26, 4, 59)));
+    expect(todayDailyNotes).toContain(noteFor(at(2026, 11, 26, 5, 0)));
+  });
+
+  it('changes the clock key only with the day or the part of the day', () => {
+    expect(clockKeyFor(at(2026, 11, 26, 8))).toBe(
+      clockKeyFor(at(2026, 11, 26, 11, 59)),
+    );
+    expect(clockKeyFor(at(2026, 11, 26, 11, 59))).not.toBe(
+      clockKeyFor(at(2026, 11, 26, 12)),
+    );
+    expect(clockKeyFor(at(2026, 11, 26, 23, 59))).not.toBe(
+      clockKeyFor(at(2026, 11, 27, 0)),
+    );
+  });
+});
+
 describe('TodayScreen — greeting and daily note', () => {
   beforeEach(() => {
     useProfileStore.setState({
@@ -183,8 +246,8 @@ describe('TodayScreen — greeting and daily note', () => {
     expect(
       screen.getByLabelText(`${copy.dailyNoteLabel}. ${note}`),
     ).toBeOnTheScreen();
-    // The existing header is still there.
-    expect(screen.getByText(copy.title)).toBeOnTheScreen();
+    // The tab says "Today", so the screen no longer repeats it (TOD-1).
+    expect(screen.queryByText(copy.title)).toBeNull();
   });
 
   it('follows the evening and a different day', () => {
@@ -198,5 +261,23 @@ describe('TodayScreen — greeting and daily note', () => {
     const note = dailyNoteFor(now);
     if (!note) throw new Error('expected a daily note');
     expect(screen.getByText(note)).toBeOnTheScreen();
+  });
+
+  it('greets the small hours quietly with a moon and a night note (TOD-10)', () => {
+    const now = at(2026, 11, 27, 3, 10);
+    render(<TodayScreen now={() => now} />);
+
+    expect(
+      screen.getByRole('header', { name: copy.greetingNight }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByTestId('illustration-moon', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    const note = noteFor(now);
+    if (!note) throw new Error('expected a night note');
+    expect(todayNightNotes).toContain(note);
+    expect(
+      screen.getByLabelText(`${copy.dailyNoteLabelNight}. ${note}`),
+    ).toBeOnTheScreen();
   });
 });

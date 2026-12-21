@@ -12,6 +12,13 @@ import {
 import { mealSlotStyle } from '@/features/today/mealSlotStyle';
 import { mockMealsForRegion, type MockMeal } from '@/features/today/mockMeals';
 
+/** A meal card's accessible name now starts with its slot (TOD-8). */
+function named(dish: string): RegExp {
+  return new RegExp(
+    `(^|\\. )${dish.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.`,
+  );
+}
+
 jest.mock('@/design/useReducedMotion', () => ({
   useReducedMotion: () => true,
 }));
@@ -139,14 +146,16 @@ describe('MealCard photo', () => {
     expect(photo.props.resizeMode).toBe('cover');
     // The button's name is still just the dish.
     expect(
-      screen.getByRole('button', { name: withPhoto.name }),
+      screen.getByRole('button', { name: named(withPhoto.name) }),
     ).toBeOnTheScreen();
   });
 
   it('never shows the photo source, author, or licence, even expanded', () => {
     render(<MealCard meal={withPhoto} onLog={jest.fn()} />);
     expectNoCreditText();
-    fireEvent.press(screen.getByRole('button', { name: withPhoto.name }));
+    fireEvent.press(
+      screen.getByRole('button', { name: named(withPhoto.name) }),
+    );
     expectNoCreditText();
   });
 });
