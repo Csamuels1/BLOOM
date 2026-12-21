@@ -354,7 +354,5 @@ describe('Legal placeholders', () => {
     expect(screen.getByText(title)).toBeOnTheScreen();
     expect(screen.getByText(copy.legalPlaceholderLabel)).toBeOnTheScreen();
     expect(screen.getByText(copy.legalPlaceholderBody)).toBeOnTheScreen();
-    fireEvent.press(screen.getByText(copy.backToSettings));
-    expect(mockNavigate).toHaveBeenCalledWith('/settings');
   });
 });

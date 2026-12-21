@@ -1,7 +1,6 @@
-import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { Body, Button, Caption, Card, PageTitle } from '@/components';
+import { Body, Caption, Card, PageTitle } from '@/components';
 import { settingsCopy as copy } from '@/content/settings';
 import { colors, radii, spacing } from '@/design/tokens';
 
@@ -37,11 +36,6 @@ export function LegalPlaceholderScreen({ kind }: LegalPlaceholderScreenProps) {
         <Body>{copy.legalPlaceholderBody}</Body>
         <Caption>{copy.legalPlaceholderNote}</Caption>
       </Card>
-      <Button
-        label={copy.backToSettings}
-        variant="ghost"
-        onPress={() => router.navigate('/settings')}
-      />
     </View>
   );
 }

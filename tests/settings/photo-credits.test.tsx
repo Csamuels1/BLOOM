@@ -7,12 +7,13 @@ import {
 import { Image, Linking } from 'react-native';
 
 import PhotoCreditsRoute from '@/app/(app)/photo-credits';
+import { navigationCopy } from '@/content/navigation';
 import { settingsCopy as copy } from '@/content/settings';
 import { MEAL_PHOTO_CREDITS } from '@/features/today/mealPhotos.generated';
 
-const mockNavigate = jest.fn();
+const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
-  router: { navigate: (...a: unknown[]) => mockNavigate(...a) },
+  router: { canGoBack: () => true, back: () => mockBack() },
 }));
 jest.mock('@/design/useReducedMotion', () => ({
   useReducedMotion: () => true,
@@ -106,9 +107,9 @@ describe('Photo credits screen (#167)', () => {
     );
   });
 
-  it('goes back to Settings', () => {
+  it('goes back to the previous screen', () => {
     render(<PhotoCreditsRoute />);
-    fireEvent.press(screen.getByRole('button', { name: copy.backToSettings }));
-    expect(mockNavigate).toHaveBeenCalledWith('/settings');
+    fireEvent.press(screen.getByRole('button', { name: navigationCopy.back }));
+    expect(mockBack).toHaveBeenCalledTimes(1);
   });
 });

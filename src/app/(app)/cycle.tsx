@@ -1,9 +1,6 @@
-import { View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
-import { ErrorState, KeyboardSafeScrollView } from '@/components';
+import { ErrorState } from '@/components';
+import { ScreenFrame } from '@/components/ScreenFrame';
 import { cycleCopy } from '@/content/cycle';
-import { colors, spacing } from '@/design/tokens';
 import { CycleScreen, useTrackingPreference } from '@/features/cycle';
 
 /**
@@ -17,32 +14,19 @@ export default function CycleRoute() {
   const { tracking, saveError, change, retry } = useTrackingPreference();
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.ivory }}>
-      <KeyboardSafeScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        <View
-          style={{
-            flex: 1,
-            gap: spacing.xl,
-            padding: spacing.xl,
-            maxWidth: 560,
-            width: '100%',
-            alignSelf: 'center',
-          }}
-        >
-          {saveError ? (
-            <ErrorState
-              title={cycleCopy.trackingSaveErrorTitle}
-              message={cycleCopy.trackingSaveErrorBody}
-              retryLabel={cycleCopy.retry}
-              onRetry={() => void retry()}
-            />
-          ) : null}
-          <CycleScreen
-            tracking={tracking}
-            onTrackingChange={(next) => void change(next)}
-          />
-        </View>
-      </KeyboardSafeScrollView>
-    </SafeAreaView>
+    <ScreenFrame keyboardSafe>
+      {saveError ? (
+        <ErrorState
+          title={cycleCopy.trackingSaveErrorTitle}
+          message={cycleCopy.trackingSaveErrorBody}
+          retryLabel={cycleCopy.retry}
+          onRetry={() => void retry()}
+        />
+      ) : null}
+      <CycleScreen
+        tracking={tracking}
+        onTrackingChange={(next) => void change(next)}
+      />
+    </ScreenFrame>
   );
 }

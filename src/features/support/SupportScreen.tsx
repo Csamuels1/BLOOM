@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { Body, Caption, Card, SafetyNotice, SectionTitle } from '@/components';
+import {
+  Body,
+  Caption,
+  Card,
+  PageTitle,
+  SafetyNotice,
+  SectionTitle,
+} from '@/components';
 import { supportCopy as copy } from '@/content/support';
 import { colors, radii, spacing } from '@/design/tokens';
 import { useProfileStore } from '@/features/profile';
@@ -93,8 +100,8 @@ export function SupportScreen({ initialResources }: SupportScreenProps = {}) {
   return (
     <View style={{ gap: spacing.lg }}>
       <View style={{ gap: spacing.xs }}>
-        <SectionTitle>{copy.title}</SectionTitle>
-        <Caption>{copy.intro}</Caption>
+        <PageTitle>{copy.title}</PageTitle>
+        <Body>{copy.intro}</Body>
       </View>
 
       {/* Always-available fallback — keeps support reachable with zero resources. */}
