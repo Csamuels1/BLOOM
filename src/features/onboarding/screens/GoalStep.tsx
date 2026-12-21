@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Body, Button, ChoiceCard, PageTitle } from '@/components';
+import { Body, Button, ChoiceCard } from '@/components';
 import { onboardingCopy as copy } from '@/content/onboarding';
 import { spacing } from '@/design/tokens';
 
 import { useOnboardingStore } from '../onboardingStore';
 import type { Goal } from '../schema';
+import { ChoosePrompt } from './ChoosePrompt';
+import { StepHeading } from './StepHeading';
 
 const GOAL_OPTIONS: { value: Goal; title: string; body: string }[] = [
   { value: 'loss', title: copy.goalLossTitle, body: copy.goalLossBody },
@@ -28,16 +30,20 @@ export function GoalStep() {
   const patch = useOnboardingStore((state) => state.patch);
   const next = useOnboardingStore((state) => state.next);
   const [selected, setSelected] = useState<Goal | undefined>(draftGoal);
+  const [prompt, setPrompt] = useState(false);
 
   const onContinue = () => {
-    if (!selected) return;
+    if (!selected) {
+      setPrompt(true);
+      return;
+    }
     patch({ goal: selected });
     next();
   };
 
   return (
     <View style={{ gap: spacing.lg }}>
-      <PageTitle>{copy.goalHeading}</PageTitle>
+      <StepHeading>{copy.goalHeading}</StepHeading>
       <Body>{copy.goalIntro}</Body>
 
       <View accessibilityRole="radiogroup" style={{ gap: spacing.md }}>
@@ -47,16 +53,17 @@ export function GoalStep() {
             title={option.title}
             body={option.body}
             selected={selected === option.value}
-            onSelect={() => setSelected(option.value)}
+            onSelect={() => {
+              setSelected(option.value);
+              setPrompt(false);
+            }}
           />
         ))}
       </View>
 
-      <Button
-        label={copy.goalContinue}
-        onPress={onContinue}
-        disabled={!selected}
-      />
+      {prompt ? <ChoosePrompt message={copy.choosePrompt} /> : null}
+
+      <Button label={copy.goalContinue} onPress={onContinue} />
     </View>
   );
 }

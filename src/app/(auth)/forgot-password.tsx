@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { Body, Button } from '@/components';
+import { Button, FieldError } from '@/components';
 import { authCopy as copy } from '@/content/auth';
 import { spacing } from '@/design/tokens';
 import {
@@ -14,6 +14,7 @@ import {
   forgotPasswordSchema,
   messageForReason,
   requestPasswordReset,
+  SuccessMessage,
   type ForgotPasswordValues,
 } from '@/features/auth';
 import { getSupabaseClient } from '@/lib/supabase';
@@ -59,9 +60,7 @@ export default function ForgotPasswordScreen() {
     >
       <View style={{ gap: spacing.lg }}>
         {sent ? (
-          <Body accessibilityLiveRegion="polite" role="alert">
-            {copy.forgotSent}
-          </Body>
+          <SuccessMessage message={copy.forgotSent} />
         ) : (
           <>
             <ControlledTextField
@@ -79,15 +78,7 @@ export default function ForgotPasswordScreen() {
               inputMode="email"
             />
 
-            {formError ? (
-              <Body
-                color="terracotta"
-                accessibilityLiveRegion="polite"
-                role="alert"
-              >
-                {formError}
-              </Body>
-            ) : null}
+            {formError ? <FieldError message={formError} /> : null}
 
             <Button
               label={copy.forgotAction}

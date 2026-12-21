@@ -1,20 +1,15 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import {
-  Body,
-  Button,
-  Caption,
-  ChoiceCard,
-  PageTitle,
-  SafetyNotice,
-} from '@/components';
+import { Body, Button, Pill, SafetyNotice, SectionTitle } from '@/components';
 import { onboardingCopy as copy } from '@/content/onboarding';
 import { spacing } from '@/design/tokens';
 
 import { useOnboardingStore } from '../onboardingStore';
+import { StepHeading } from './StepHeading';
 
-const DIETARY = [
+/** Profile vocabulary; keep in step with src/features/recommendations/allergens.ts. */
+export const DIETARY = [
   { value: 'vegetarian', title: copy.dietaryVegetarian },
   { value: 'vegan', title: copy.dietaryVegan },
   { value: 'pescatarian', title: copy.dietaryPescatarian },
@@ -22,7 +17,7 @@ const DIETARY = [
   { value: 'low_dairy', title: copy.dietaryLowDairy },
 ] as const;
 
-const ALLERGENS = [
+export const ALLERGENS = [
   { value: 'peanut', title: copy.allergenPeanut },
   { value: 'tree_nut', title: copy.allergenTreeNut },
   { value: 'milk', title: copy.allergenMilk },
@@ -39,10 +34,50 @@ function toggle(list: string[], value: string): string[] {
     : [...list, value];
 }
 
+/** One group of wrapping checkbox pills, led by "None of these". */
+function PillGroup({
+  title,
+  noneLabel,
+  options,
+  values,
+  onChange,
+}: {
+  title: string;
+  noneLabel: string;
+  options: readonly { value: string; title: string }[];
+  values: string[];
+  onChange: (next: string[]) => void;
+}) {
+  return (
+    <View style={{ gap: spacing.md }}>
+      <SectionTitle>{title}</SectionTitle>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+        <Pill
+          role="checkbox"
+          label={copy.noneOfThese}
+          accessibilityLabel={noneLabel}
+          selected={values.length === 0}
+          onPress={() => onChange([])}
+        />
+        {options.map((option) => (
+          <Pill
+            key={option.value}
+            role="checkbox"
+            label={option.title}
+            selected={values.includes(option.value)}
+            onPress={() => onChange(toggle(values, option.value))}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /**
- * Dietary preferences and allergens (issue #15). Both optional multi-selects; a
- * disclaimer makes clear allergen tags are a filter, not medical advice, and do
- * not replace reading labels (safety, non-diagnostic per ADR-0003).
+ * Dietary preferences and allergens (issue #15, ONB-8). Both optional
+ * multi-selects as wrapping pills, so the step stays short one-handed. "None of
+ * these" is the visible default. A note makes clear allergen tags are a filter,
+ * not medical advice, and do not replace reading labels (ADR-0003).
  */
 export function DietaryAllergensStep() {
   const draft = useOnboardingStore((state) => state.draft);
@@ -55,38 +90,30 @@ export function DietaryAllergensStep() {
   const [allergens, setAllergens] = useState<string[]>(draft.allergens ?? []);
 
   return (
-    <View style={{ gap: spacing.lg }}>
-      <PageTitle>{copy.dietaryHeading}</PageTitle>
-      <Body>{copy.dietaryIntro}</Body>
-
-      <Caption>{copy.dietaryLabel}</Caption>
-      <View style={{ gap: spacing.md }}>
-        {DIETARY.map((option) => (
-          <ChoiceCard
-            key={option.value}
-            role="checkbox"
-            title={option.title}
-            selected={dietary.includes(option.value)}
-            onSelect={() => setDietary((list) => toggle(list, option.value))}
-          />
-        ))}
+    <View style={{ gap: spacing.xl }}>
+      <View style={{ gap: spacing.lg }}>
+        <StepHeading>{copy.dietaryHeading}</StepHeading>
+        <Body>{copy.dietaryIntro}</Body>
       </View>
 
-      <Caption>{copy.allergensLabel}</Caption>
-      <View style={{ gap: spacing.md }}>
-        {ALLERGENS.map((option) => (
-          <ChoiceCard
-            key={option.value}
-            role="checkbox"
-            title={option.title}
-            selected={allergens.includes(option.value)}
-            onSelect={() => setAllergens((list) => toggle(list, option.value))}
-          />
-        ))}
-      </View>
+      <PillGroup
+        title={copy.dietaryLabel}
+        noneLabel={copy.dietaryNoneLabel}
+        options={DIETARY}
+        values={dietary}
+        onChange={setDietary}
+      />
+
+      <PillGroup
+        title={copy.allergensLabel}
+        noneLabel={copy.allergensNoneLabel}
+        options={ALLERGENS}
+        values={allergens}
+        onChange={setAllergens}
+      />
 
       <SafetyNotice
-        title={copy.allergensLabel}
+        title={copy.allergenNoticeTitle}
         message={copy.allergenDisclaimer}
       />
 

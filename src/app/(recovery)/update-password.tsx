@@ -3,13 +3,14 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { Body, Button } from '@/components';
+import { Button, FieldError } from '@/components';
 import { authCopy as copy } from '@/content/auth';
 import { spacing } from '@/design/tokens';
 import {
   AuthScaffold,
   ControlledTextField,
   messageForReason,
+  SuccessMessage,
   updatePassword,
   updatePasswordSchema,
   useAuthStore,
@@ -20,7 +21,8 @@ import { getSupabaseClient } from '@/lib/supabase';
 /**
  * Set a new password after following a recovery link (issue #10). Reached only
  * while the store's `recovering` flag is set (PASSWORD_RECOVERY). On success the
- * flag is cleared, which routes the now-authenticated user into the app.
+ * flag is cleared, which routes the now-authenticated user into the app. She is
+ * already signed in, so the button says "Continue to BLOOM" (AUTH-5).
  */
 export default function UpdatePasswordScreen() {
   const endRecovery = useAuthStore((state) => state.endRecovery);
@@ -51,10 +53,8 @@ export default function UpdatePasswordScreen() {
       <View style={{ gap: spacing.lg }}>
         {done ? (
           <>
-            <Body accessibilityLiveRegion="polite" role="alert">
-              {copy.updateDone}
-            </Body>
-            <Button label={copy.signInAction} onPress={() => endRecovery()} />
+            <SuccessMessage message={copy.updateDone} />
+            <Button label={copy.updateContinue} onPress={() => endRecovery()} />
           </>
         ) : (
           <>
@@ -86,15 +86,7 @@ export default function UpdatePasswordScreen() {
               textContentType="newPassword"
             />
 
-            {formError ? (
-              <Body
-                color="terracotta"
-                accessibilityLiveRegion="polite"
-                role="alert"
-              >
-                {formError}
-              </Body>
-            ) : null}
+            {formError ? <FieldError message={formError} /> : null}
 
             <Button
               label={copy.updateAction}

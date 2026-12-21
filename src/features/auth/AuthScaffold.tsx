@@ -2,24 +2,37 @@ import { type ReactNode } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Body, Display, KeyboardSafeScrollView, PageTitle } from '@/components';
+import {
+  Body,
+  FadeIn,
+  Illustration,
+  KeyboardSafeScrollView,
+  PageTitle,
+  Typography,
+} from '@/components';
 import { colors, spacing } from '@/design/tokens';
 
 /**
  * Shared layout for the auth screens (issue #10): safe area, a keyboard-aware
  * scroll that keeps the primary action reachable on Android too (#146), a
- * centered single column, and the brand wordmark and screen heading.
+ * centered single column, and the brand wordmark and screen heading. The
+ * wordmark is not a heading, so each screen has one main heading (AUTH-4).
+ * Sign-in and register add the blossom, which settles in gently and simply
+ * appears under Reduce Motion.
  */
 export function AuthScaffold({
   heading,
   intro,
   children,
   footer,
+  illustration = false,
 }: {
   heading: string;
   intro?: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** Show the decorative blossom above the wordmark (sign-in, register). */
+  illustration?: boolean;
 }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.ivory }}>
@@ -35,7 +48,12 @@ export function AuthScaffold({
             alignSelf: 'center',
           }}
         >
-          <Display>BLOOM</Display>
+          {illustration ? (
+            <FadeIn variant="settle" style={{ alignItems: 'center' }}>
+              <Illustration name="blossom" size={96} />
+            </FadeIn>
+          ) : null}
+          <Typography variant="display">BLOOM</Typography>
           <PageTitle>{heading}</PageTitle>
           {intro ? <Body>{intro}</Body> : null}
           {children}

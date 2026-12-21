@@ -1,10 +1,11 @@
 import { View } from 'react-native';
 
-import { Body, Button, Display, Illustration, Typography } from '@/components';
+import { Body, Button, Illustration, Typography } from '@/components';
 import { onboardingCopy as copy } from '@/content/onboarding';
 import { spacing } from '@/design/tokens';
 
 import { useOnboardingStore } from '../onboardingStore';
+import { StepHeading } from './StepHeading';
 
 /**
  * Onboarding welcome: approved brand + tagline, gentle intro (issue #13), with
@@ -18,7 +19,7 @@ export function WelcomeStep() {
       <View style={{ alignItems: 'center' }}>
         <Illustration name="blossom" size={128} />
       </View>
-      <Display>BLOOM</Display>
+      <StepHeading variant="display">BLOOM</StepHeading>
       <Typography variant="pageTitle">{copy.welcomeTagline}</Typography>
       <Body>{copy.welcomeBody}</Body>
       <Button label={copy.welcomeBegin} onPress={() => next()} />

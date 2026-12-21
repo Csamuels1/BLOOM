@@ -6,8 +6,18 @@ export const onboardingCopy = {
   back: 'Back',
   skip: 'Skip',
   continue: 'Continue',
-  stepProgress: (current: number, total: number) =>
-    `Step ${current} of ${total}`,
+  finishLater: 'Finish later',
+  // A gentle nudge when Continue is pressed before anything is chosen (ONB-11).
+  choosePrompt: 'Choose the one that fits best.',
+
+  // Section progress (ONB-6): a quiet bar under a section name, never a count
+  // that jumps with her answers.
+  sectionAboutYou: 'About you',
+  sectionRecovery: 'Your recovery',
+  sectionFood: 'Your food',
+  sectionNearlyThere: 'Nearly there',
+  progressLabel: (part: number, total: number, section: string) =>
+    `Setup, part ${part} of ${total}: ${section}`,
 
   // Welcome step
   welcomeTagline: 'Your body, your pace.',
@@ -40,7 +50,10 @@ export const onboardingCopy = {
     'Because you are pregnant, BLOOM will not set weight or calorie targets for you. Nutrition during pregnancy is best guided by someone who knows your history.',
   boundaryResources:
     'Please talk with your doctor, midwife, or antenatal clinic about eating well during pregnancy. We will be here for your postpartum journey whenever you are ready.',
-  boundaryChange: 'That is not right — go back',
+  boundaryResourcesTitle: 'Good people to talk to',
+  boundaryReturn: 'Return to BLOOM',
+  boundaryTalk: 'Talk to someone',
+  boundaryChange: "That isn't right, go back",
 
   // Postpartum status (#14)
   postpartumHeading: 'Are you in a postpartum period?',
@@ -52,11 +65,12 @@ export const onboardingCopy = {
 
   // Postpartum months (#14, conditional)
   monthsHeading: 'About how long ago?',
-  monthsIntro: 'A rough number is perfectly fine.',
-  monthsDecrease: 'Fewer months',
-  monthsIncrease: 'More months',
-  monthsUnitOne: 'month',
-  monthsUnitMany: 'months',
+  monthsIntro: 'A rough answer is perfectly fine.',
+  monthsUnder6Weeks: 'Under 6 weeks',
+  months6WeeksTo3Months: '6 weeks to 3 months',
+  months3To6Months: '3 to 6 months',
+  months6To12Months: '6 to 12 months',
+  monthsOverAYear: 'Over a year',
 
   // Feeding context (#14, optional)
   feedingHeading: 'How are you feeding your baby?',
@@ -69,7 +83,7 @@ export const onboardingCopy = {
   feedingPreferNot: 'Prefer not to say',
 
   // Stats — height (#15)
-  statsHeading: 'A couple of basics',
+  statsHeading: 'How tall are you?',
   statsIntro:
     'We use this to personalize gentle suggestions. Nothing here is used to judge you.',
   heightLabel: 'Height in centimetres',
@@ -77,6 +91,13 @@ export const onboardingCopy = {
   heightImperial: (feet: number, inches: number) =>
     `About ${feet} ft ${inches} in`,
   errHeightRange: 'Please enter a height between 120 and 230 cm.',
+  // Imperial height (ONB-7): entered in feet and inches, stored in centimetres.
+  heightFeetLabel: 'Feet',
+  heightFeetPlaceholder: 'e.g. 5',
+  heightInchesLabel: 'Inches',
+  heightInchesPlaceholder: 'e.g. 5',
+  errHeightRangeImperial:
+    'Please enter a height between 4 ft and 7 ft 6 in, with inches from 0 to 11.',
 
   // Region and units (#15)
   regionHeading: 'Where are you based?',
@@ -97,6 +118,11 @@ export const onboardingCopy = {
   dietaryPescatarian: 'Pescatarian',
   dietaryHalal: 'Halal',
   dietaryLowDairy: 'Low dairy',
+  // "None of these" is the visible default in each group (ONB-8). The spoken
+  // labels name the group, because both pills read "None of these".
+  noneOfThese: 'None of these',
+  dietaryNoneLabel: 'None of these eating preferences',
+  allergensNoneLabel: 'None of these allergens',
   allergensLabel: 'Allergens to avoid',
   allergenPeanut: 'Peanut',
   allergenTreeNut: 'Tree nuts',
@@ -106,6 +132,7 @@ export const onboardingCopy = {
   allergenWheat: 'Wheat',
   allergenFish: 'Fish',
   allergenShellfish: 'Shellfish',
+  allergenNoticeTitle: 'A note on allergies',
   allergenDisclaimer:
     'Allergen tags help us filter suggestions, but always check ingredient labels yourself and talk with a professional about serious allergies. BLOOM is not medical advice.',
 
@@ -123,17 +150,26 @@ export const onboardingCopy = {
   previewRegionLabel: 'Region',
   previewUnitsLabel: 'Units',
   previewNotSet: 'Not set',
+  // Editable summary (ONB-10).
+  summaryHeading: 'What you told us',
+  previewRecoveryLabel: 'Your recovery',
+  previewRecoveryPostpartum: (time: string) => `Postpartum: ${time}`,
+  previewHeightLabel: 'Height',
+  heightCmValue: (cm: number) => `${cm} cm`,
+  heightFeetInchesValue: (feet: number, inches: number) =>
+    `${feet} ft ${inches} in`,
+  previewDietaryLabel: 'Eating preferences',
+  previewAllergensLabel: 'Allergens to avoid',
+  previewNone: 'None',
+  summaryEdit: 'Edit',
+  summaryEditLabel: (label: string) => `Edit ${label.toLowerCase()}`,
   previewFinish: 'Finish setup',
 
-  // Plan reveal (#16) — gentle, narrative, range-based. Not medical advice;
-  // illustrative only, never computed from personal data in this phase.
+  // Plan reveal (#16) — gentle and narrative. No calorie figure is shown here
+  // until reviewed guidance exists (owner decision, ONB-5).
   planHeading: 'A gentle place to begin',
   planNarrative:
     'Small, steady steps matter more than any single number. Here is a soft starting picture — think of it as a gentle guide, not a target to chase.',
-  planRangeLabel: 'A sample daily range',
-  planRange: '1,800–2,200 kcal',
-  planRangeNote:
-    'This is a general example, shown as a range on purpose. Your personalized guidance will be prepared and reviewed by qualified professionals before launch — it is never a strict rule.',
   planMealsLabel: 'A few meal ideas to explore',
   planCta: 'Start exploring BLOOM',
   planSaveError:

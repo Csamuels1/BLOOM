@@ -5,6 +5,8 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 
+import { Text } from 'react-native';
+
 import { onboardingCopy as copy } from '@/content/onboarding';
 import { useOnboardingStore } from '@/features/onboarding/onboardingStore';
 import { PreviewStep } from '@/features/onboarding/screens/PreviewStep';
@@ -15,6 +17,17 @@ const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
   router: { replace: (...args: unknown[]) => mockReplace(...args) },
 }));
+
+/** Every text node on screen, joined, to search for figures. */
+function allText(): string {
+  return screen
+    .UNSAFE_getAllByType(Text)
+    .map((node) => {
+      const children = node.props.children as unknown;
+      return Array.isArray(children) ? children.join('') : String(children);
+    })
+    .join(' ');
+}
 
 jest.mock('@/lib/supabase', () => ({ getSupabaseClient: () => ({}) }));
 jest.mock('@/features/profile', () => ({
@@ -56,12 +69,17 @@ describe('PreviewStep plan reveal (#16)', () => {
     expect(screen.getByText(copy.planHeading)).toBeOnTheScreen();
   });
 
-  it('shows calories as a range with a non-prescriptive note', () => {
+  it('shows no calorie figure and no amber notice (owner decision, ONB-5)', () => {
     render(<PreviewStep />);
-    expect(screen.getByText(copy.planRange)).toBeOnTheScreen();
-    // A range, not a single number.
-    expect(copy.planRange).toMatch(/\d[\s,0-9]*[–-][\s,0-9]*\d/);
-    expect(screen.getByText(copy.planRangeNote)).toBeOnTheScreen();
+    const text = allText();
+    expect(text).not.toMatch(/kcal|calorie/i);
+    // No energy-sized number such as "1,800" or "2200" anywhere on screen.
+    expect(text).not.toMatch(/\d,\d{3}|\d{4}/);
+    expect(screen.queryByRole('alert')).toBeNull();
+    // And none in the onboarding copy either.
+    for (const value of Object.values(copy)) {
+      if (typeof value === 'string') expect(value).not.toMatch(/kcal/i);
+    }
   });
 
   it('renders three mock meals and a CTA', () => {
@@ -128,5 +146,55 @@ describe('PreviewStep plan reveal (#16)', () => {
 
     expect(await screen.findByText(copy.planSaveError)).toBeOnTheScreen();
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+});
+
+describe('PreviewStep editable summary (ONB-10)', () => {
+  it('lists every answer worth checking, allergens and preferences included', () => {
+    setDraft({
+      isPregnant: false,
+      goal: 'gain',
+      countryCode: 'US',
+      unitSystem: 'imperial',
+      heightCm: 165,
+      postpartumStatus: 'postpartum',
+      postpartumMonths: 2,
+      dietaryPreferences: ['halal'],
+      allergens: ['peanut', 'milk'],
+    });
+    render(<PreviewStep />);
+    expect(screen.getByText(copy.goalGainTitle)).toBeOnTheScreen();
+    expect(screen.getByText('5 ft 5 in')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        copy.previewRecoveryPostpartum(copy.months6WeeksTo3Months),
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(copy.dietaryHalal)).toBeOnTheScreen();
+    expect(screen.getByText('Peanut, Milk')).toBeOnTheScreen();
+  });
+
+  it('says "None" when nothing was chosen, and shows metric height in cm', () => {
+    setDraft({ countryCode: 'NG', unitSystem: 'metric', heightCm: 170 });
+    render(<PreviewStep />);
+    expect(screen.getAllByText(copy.previewNone)).toHaveLength(2);
+    expect(screen.getByText('170 cm')).toBeOnTheScreen();
+  });
+
+  it('opens a step to edit, and Continue there returns to the summary', () => {
+    render(<PreviewStep />);
+    fireEvent.press(
+      screen.getByRole('button', {
+        name: copy.summaryEditLabel(copy.previewAllergensLabel),
+      }),
+    );
+    expect(useOnboardingStore.getState().currentStepId).toBe(
+      'dietary-allergens',
+    );
+    expect(useOnboardingStore.getState().returnTo).toBe('preview');
+
+    useOnboardingStore.getState().next();
+    expect(useOnboardingStore.getState().currentStepId).toBe('preview');
+    expect(useOnboardingStore.getState().returnTo).toBeNull();
   });
 });
