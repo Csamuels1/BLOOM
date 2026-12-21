@@ -113,3 +113,44 @@ export function summarizeTrend(
   else if (changeKg >= steadyBandKg) direction = 'up';
   return { direction, weeks: points.length, firstKg, lastKg, changeKg };
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Whole weeks from one week start (YYYY-MM-DD Monday) to another. Counted on
+ * UTC calendar days, so a daylight-saving change never makes it fractional.
+ */
+export function weeksBetween(
+  fromWeekStart: string,
+  toWeekStart: string,
+): number {
+  const toUtc = (ymd: string) => {
+    const [year, month, day] = ymd.split('-').map((part) => Number(part));
+    return Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1);
+  };
+  return Math.round((toUtc(toWeekStart) - toUtc(fromWeekStart)) / (7 * DAY_MS));
+}
+
+/**
+ * The weekly points that fall within the last `maxWeeks` calendar weeks ending
+ * at the most recent point (issue #183, PRO-2). Missing weeks count toward the
+ * span, so a long gap is never squeezed out of view.
+ */
+export function recentWeeks(
+  points: WeeklyPoint[],
+  maxWeeks = 12,
+): WeeklyPoint[] {
+  const last = points[points.length - 1];
+  if (!last) return [];
+  return points.filter(
+    (point) => weeksBetween(point.weekStart, last.weekStart) < maxWeeks,
+  );
+}
+
+/** How many calendar weeks the points span, first to last, inclusive. */
+export function weekSpan(points: WeeklyPoint[]): number {
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (!first || !last) return 0;
+  return weeksBetween(first.weekStart, last.weekStart) + 1;
+}

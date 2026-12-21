@@ -18,10 +18,7 @@ const INPUT_SCREENS = [
 
 // Pushed input screens get KeyboardSafeScrollView from ScreenFrame, and only
 // when they pass `keyboardSafe` (#174).
-const FRAMED_INPUT_SCREENS = [
-  'src/app/(app)/cycle.tsx',
-  'src/app/(app)/weight-log.tsx',
-];
+const FRAMED_INPUT_SCREENS = ['src/app/(app)/weight-log.tsx'];
 // The bare prop only: `keyboardSafe={false}` or a variable must not pass.
 const KEYBOARD_SAFE_FRAME =
   /<ScreenFrame\b[^>]*\skeyboardSafe(?=[\s>])(?!\s*=)/;

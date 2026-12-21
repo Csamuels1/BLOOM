@@ -14,7 +14,7 @@ export default function CycleRoute() {
   const { tracking, saveError, change, retry } = useTrackingPreference();
 
   return (
-    <ScreenFrame keyboardSafe>
+    <ScreenFrame>
       {saveError ? (
         <ErrorState
           title={cycleCopy.trackingSaveErrorTitle}

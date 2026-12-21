@@ -12,23 +12,34 @@ export const progressCopy = {
   intro:
     'A calm look at your weekly averages over time. We smooth out the day-to-day so a single day never stands in for the bigger picture.',
   seeProgress: 'See your progress',
+  // Ways in once she has entries (issue #183, PRO-1).
+  logWeightAction: 'Log a weight',
+  seeEntriesAction: 'See your entries',
 
   // Chart.
   chartTitle: 'Weekly average',
   chartNote: 'Each point is one week’s average — never a single day.',
 
   // In-words summary (mirrors the chart for assistive tech and everyone else).
-  summaryTitle: 'In words',
+  summaryTitle: 'What this shows',
   directionSteady: 'Your weekly average has held fairly steady.',
   directionDown: 'Your weekly average has gently eased down.',
   directionUp: 'Your weekly average has gently drifted up.',
   directionInsufficient:
     'Add a little more and your weekly trend will take shape here.',
-  currentAverageLabel: 'Most recent weekly average',
-  weeksLoggedLabel: 'Weeks logged',
+  // The range the chart covers, in words instead of a y-axis (PRO-2, PRO-3).
+  // "Across 6 weeks, between 67.9 and 68.8 kg." There is no count of weeks
+  // logged: that reads like a score.
+  rangeSentence: (weeks: number, low: number, high: number, unit: string) => {
+    const span = weeks === 1 ? '1 week' : `${weeks} weeks`;
+    return low === high
+      ? `Across ${span}, around ${high} ${unit}.`
+      : `Across ${span}, between ${low} and ${high} ${unit}.`;
+  },
 
   // Milestones — showing up, never streaks.
-  milestonesTitle: 'Moments worth noting',
+  // Only the most recent moment shows, quietly (PRO-4).
+  milestonesTitle: 'A moment worth noting',
   milestoneFirstEntry: 'You logged your first entry.',
   milestoneWeeks2: 'You’ve checked in across two different weeks.',
   milestoneWeeks4: 'Four weeks of checking in with yourself.',

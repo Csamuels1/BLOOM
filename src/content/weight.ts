@@ -18,9 +18,9 @@ export const weightCopy = {
   weightLabel: 'Weight',
   weightHintMetric: 'Entered in kilograms.',
   weightHintImperial: 'Entered in pounds.',
-  dateLabel: 'Date',
-  dateHint:
-    'When this was measured (YYYY-MM-DD). You can add more than one a day.',
+  // The date is chosen with the shared DateField (issue #183, SYS-5). Add
+  // forms also show the shared "Today is already chosen" hint.
+  dateLabel: 'When was this?',
   noteLabel: 'Note (optional)',
   noteHint: 'Anything you would like to remember alongside this entry.',
   saveAdd: 'Save entry',
@@ -35,7 +35,8 @@ export const weightCopy = {
   // Validation — gentle, specific, never blaming.
   weightRequired: 'Enter a weight to continue.',
   weightOutOfRange: 'That weight is outside the range we can record.',
-  dateInvalid: 'Please use the date format YYYY-MM-DD.',
+  dateInvalid: 'Please choose a day.',
+  dateFuture: 'Please choose today or an earlier day.',
 
   // List.
   listTitle: 'Your entries',
@@ -43,7 +44,10 @@ export const weightCopy = {
   emptyBody:
     'When you add an entry, it will appear here. You are always in control of what you record.',
   editAction: 'Edit',
-  deleteAction: 'Remove',
+  // Spoken label for a compact row, date first: "12 December, 68.4 kg. Edit."
+  rowLabel: (date: string, weight: string) => `${date}, ${weight}. Edit.`,
+  showEarlier: 'Show earlier entries',
+  deleteAction: 'Remove this entry',
   deleteConfirmTitle: 'Remove this entry?',
   deleteConfirmBody:
     'This takes the entry out of your log. You can add it again anytime.',
@@ -54,6 +58,10 @@ export const weightCopy = {
   saveErrorTitle: 'That did not save',
   saveErrorBody:
     'Your entry is still here — nothing was lost. Please check your connection and try again.',
+  // A failed removal gets its own words: the entry is still there (LOG-1).
+  removeErrorTitle: 'We could not remove that entry',
+  removeErrorBody:
+    'It is still in your log. Please check your connection and try again.',
   loadErrorTitle: 'We could not load your entries',
   loadErrorBody: 'Your log is safe. You can try loading it again.',
   retry: 'Try again',

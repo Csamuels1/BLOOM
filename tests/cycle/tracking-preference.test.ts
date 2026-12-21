@@ -85,3 +85,33 @@ describe('useTrackingPreference', () => {
     expect(result.current.saveError).toBe(true);
   });
 });
+
+describe('useTrackingPreference before the profile is known (CYC-3)', () => {
+  it('is unknown while the profile loads, then follows it when it arrives', () => {
+    useProfileStore.setState({ profile: null, status: 'loading' } as never);
+    const { result } = renderHook(() => useTrackingPreference(client));
+    expect(result.current.tracking).toBeNull();
+
+    act(() => {
+      useProfileStore.setState({
+        profile: { id: 'u1', track_cycle: true },
+        status: 'loaded',
+      } as never);
+    });
+    expect(result.current.tracking).toBe(true);
+  });
+
+  it('defaults to off when the profile has no saved choice', () => {
+    useProfileStore.setState({ profile: null, status: 'loaded' } as never);
+    const { result } = renderHook(() => useTrackingPreference(client));
+    expect(result.current.tracking).toBe(false);
+  });
+
+  it('asks for the profile itself when nothing has loaded it yet', () => {
+    const load = jest.fn().mockResolvedValue(undefined);
+    useProfileStore.setState({ profile: null, status: 'idle', load } as never);
+    const { result } = renderHook(() => useTrackingPreference(client));
+    expect(load).toHaveBeenCalledWith(client);
+    expect(result.current.tracking).toBeNull();
+  });
+});
