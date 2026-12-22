@@ -17,17 +17,28 @@ export const photosCopy = {
   emptyTitle: 'Nothing here unless you want it to be',
   emptyBody:
     'If you ever feel like keeping a photo for yourself, you can add one here. There is no need to, and nothing is expected.',
-  emptyAction: 'Add one',
 
   // Add / pick.
   addLabel: 'Add a photo',
   addHint: 'Opens your photo library so you can choose an image to keep here.',
   adding: 'Adding your photo…',
   addError: 'We could not add that photo. You can try again whenever you like.',
+  // Photo access was declined (issue #183, PHO-1). Calm, and offers a way on.
+  permissionDeniedBody:
+    "BLOOM can't open your photos right now. You can allow this in your phone's settings if you'd like to.",
+  openSettings: 'Open settings',
 
   // Display / grid.
   listLabel: 'Your private photos',
   photoAlt: 'A private photo you saved',
+  // Photos start covered and open one at a time (PHO-3, owner decision).
+  coveredLabel: 'Tap to view',
+  coveredA11yLabel: 'A covered private photo. Tap to view.',
+  coverAgain: 'Cover this photo',
+  // Shown briefly after an add, replace or removal: the same neutral words
+  // every time (PHO-2).
+  savedConfirmation: 'Saved',
+  removedConfirmation: 'Removed',
   loadingLabel: 'Loading your photos…',
   loadError: 'We could not load your photos just now.',
   retry: 'Try again',

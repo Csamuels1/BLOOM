@@ -17,9 +17,17 @@ export {
   type EstimateInsight,
   type InsufficientDataInsight,
 } from './insights';
-export { CycleScreen, type CycleScreenProps } from './CycleScreen';
+export {
+  CycleScreen,
+  CYCLE_PAGE_SIZE,
+  type CycleScreenProps,
+} from './CycleScreen';
 export { useTrackingPreference } from './useTrackingPreference';
-export { CycleStartForm, type CycleStartFormProps } from './CycleStartForm';
+export {
+  CycleStartForm,
+  cycleDateError,
+  type CycleStartFormProps,
+} from './CycleStartForm';
 export {
   CycleInsightCard,
   type CycleInsightCardProps,

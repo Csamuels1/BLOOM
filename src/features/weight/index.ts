@@ -29,3 +29,7 @@ export {
   type WeightEntryFormProps,
   type WeightFormValues,
 } from './WeightEntryForm';
+export { weightDateError } from './WeightEntryForm';
+export { WEIGHT_PAGE_SIZE } from './WeightLogScreen';
+export { LogRow, formatEntryDate, type LogRowProps } from './LogRow';
+export { RetryNotice, type RetryNoticeProps } from './RetryNotice';

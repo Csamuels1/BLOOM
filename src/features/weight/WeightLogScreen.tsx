@@ -1,26 +1,29 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import {
   Body,
   Button,
-  Caption,
-  Card,
+  ConfirmPanel,
   EmptyState,
   ErrorState,
+  LoadingRegion,
   PageTitle,
+  SavedConfirmation,
   SectionTitle,
+  Skeleton,
 } from '@/components';
 import { weightCopy as copy } from '@/content/weight';
 import { confirmHaptic } from '@/design/haptics';
-import { colors, radii, spacing } from '@/design/tokens';
+import { radii, spacing } from '@/design/tokens';
 import { useProfileStore } from '@/features/profile';
 import { track } from '@/features/telemetry';
 import { getSupabaseClient, type AppSupabaseClient } from '@/lib/supabase';
 
+import { formatEntryDate, LogRow } from './LogRow';
+import { RetryNotice } from './RetryNotice';
 import { WeightEntryForm, type WeightFormValues } from './WeightEntryForm';
 import { formatWeight, type UnitSystem } from './units';
-import { type WeightEntry } from './weightService';
 import { useWeightStore } from './weightStore';
 
 export interface WeightLogScreenProps {
@@ -28,30 +31,36 @@ export interface WeightLogScreenProps {
   client?: AppSupabaseClient;
 }
 
+/** How many entries show before "Show earlier entries". */
+export const WEIGHT_PAGE_SIZE = 10;
+
+type ActionKind = 'add' | 'edit' | 'remove';
+
+/** The last action that did not go through, kept so "Try again" can re-run it. */
+interface FailedAction {
+  kind: ActionKind;
+  /** The row it belongs to; absent for an add. */
+  entryId?: string;
+  run: () => Promise<boolean>;
+}
+
+/** Where the neutral "Saved" confirmation shows: under the add form or a row. */
+interface SavedAt {
+  place: 'add' | string;
+  count: number;
+}
+
 /** Narrow the profile's free-form unit_system string to our union (default metric). */
 function resolveUnit(unitSystem: string | null | undefined): UnitSystem {
   return unitSystem === 'imperial' ? 'imperial' : 'metric';
 }
 
-/** A readable measured-on date, locale-aware, with no timezone shifting. */
-function formatDate(isoDate: string): string {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }).format(new Date(`${isoDate}T00:00:00`));
-  } catch {
-    return isoDate;
-  }
-}
-
 /**
- * Weight log CRUD screen (issue #25). Kilograms are canonical; the form is
- * unit-aware and reads the user's preference from the profile store. Multiple
- * entries per date are supported. Saving is resilient: on any failure the user's
- * typed values are retained and a gentle, retryable notice appears — input is
- * never discarded.
+ * Weight log CRUD screen (issues #25, #183). Kilograms are canonical; the form
+ * is unit-aware. Rows are compact and date-first; tapping one opens its edit
+ * form in place, with Remove inside it. A failed add, edit or removal keeps
+ * everything as it was and offers "Try again", which really tries again. Every
+ * successful save gets the same neutral "Saved" and one soft haptic tap.
  */
 export function WeightLogScreen({ client }: WeightLogScreenProps) {
   const unitSystem = useProfileStore((state) =>
@@ -60,7 +69,6 @@ export function WeightLogScreen({ client }: WeightLogScreenProps) {
 
   const entries = useWeightStore((state) => state.entries);
   const status = useWeightStore((state) => state.status);
-  const error = useWeightStore((state) => state.error);
   const load = useWeightStore((state) => state.load);
   const add = useWeightStore((state) => state.add);
   const update = useWeightStore((state) => state.update);
@@ -68,8 +76,13 @@ export function WeightLogScreen({ client }: WeightLogScreenProps) {
   const clearError = useWeightStore((state) => state.clearError);
 
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [busy, setBusy] = useState<ActionKind | null>(null);
+  const [failed, setFailed] = useState<FailedAction | null>(null);
+  const [saved, setSaved] = useState<SavedAt>({ place: 'add', count: 0 });
+  // A new key remounts the add form, clearing it back to today (LOG-2).
+  const [addFormKey, setAddFormKey] = useState(0);
+  const [visibleCount, setVisibleCount] = useState(WEIGHT_PAGE_SIZE);
 
   const resolveClient = (): AppSupabaseClient => client ?? getSupabaseClient();
 
@@ -79,58 +92,112 @@ export function WeightLogScreen({ client }: WeightLogScreenProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const editingEntry = useMemo(
-    () => entries.find((entry) => entry.id === editingId) ?? null,
-    [entries, editingId],
-  );
+  function showSaved(place: SavedAt['place']) {
+    setSaved((previous) => ({ place, count: previous.count + 1 }));
+  }
 
-  async function handleAdd(values: WeightFormValues): Promise<boolean> {
-    setSubmitting(true);
-    // On failure the form stays mounted with the user's values intact; the
-    // store sets `error`, which renders as a retryable notice below. On success
-    // the store prepends the new entry and the list updates.
-    const ok = await add(resolveClient(), {
-      weightKg: values.weightKg,
-      measuredAt: values.measuredAt,
-      note: values.note,
-    });
-    setSubmitting(false);
-    // One soft tap confirms the save. Failures get no buzz — just the calm,
-    // visible notice — so feedback never feels like a punishment.
-    if (ok) {
-      confirmHaptic();
-      // Allowlisted, fixed-schema analytics (#53): the event name only, never
-      // the weight itself.
-      void track('weight_logged');
-    }
-    // Lets the form show its brief, neutral "Saved" confirmation (#153).
+  /** Run an action; on failure remember it so "Try again" can re-run it. */
+  async function attempt(
+    kind: ActionKind,
+    run: () => Promise<boolean>,
+    entryId?: string,
+    retrying = false,
+  ): Promise<boolean> {
+    // While retrying, the notice stays up so its button can show it is busy.
+    if (!retrying) setFailed(null);
+    setBusy(kind);
+    const ok = await run();
+    setBusy(null);
+    // The store's own message is replaced by the notice beside the action.
+    clearError();
+    setFailed(ok ? null : { kind, entryId, run });
     return ok;
   }
 
-  async function handleUpdate(values: WeightFormValues): Promise<boolean> {
-    if (!editingId) return false;
-    setSubmitting(true);
-    const ok = await update(resolveClient(), editingId, {
-      weightKg: values.weightKg,
-      measuredAt: values.measuredAt,
-      note: values.note,
+  function handleAdd(values: WeightFormValues): Promise<boolean> {
+    return attempt('add', async () => {
+      const ok = await add(resolveClient(), {
+        weightKg: values.weightKg,
+        measuredAt: values.measuredAt,
+        note: values.note,
+      });
+      if (ok) {
+        // One soft tap confirms the save. Failures get no buzz.
+        confirmHaptic();
+        // Allowlisted, fixed-schema analytics (#53): the event name only,
+        // never the weight itself.
+        void track('weight_logged');
+        setAddFormKey((key) => key + 1);
+        showSaved('add');
+      }
+      return ok;
     });
-    setSubmitting(false);
-    if (ok) {
-      setEditingId(null);
-    }
-    return ok;
   }
 
-  async function handleDelete(id: string) {
-    const ok = await remove(resolveClient(), id);
-    if (ok) {
-      setPendingDeleteId(null);
-    }
+  function handleUpdate(
+    id: string,
+    values: WeightFormValues,
+  ): Promise<boolean> {
+    return attempt(
+      'edit',
+      async () => {
+        const ok = await update(resolveClient(), id, {
+          weightKg: values.weightKg,
+          measuredAt: values.measuredAt,
+          note: values.note,
+        });
+        if (ok) {
+          confirmHaptic();
+          setEditingId(null);
+          showSaved(id);
+        }
+        return ok;
+      },
+      id,
+    );
   }
 
-  const isLoading = status === 'loading';
+  function handleRemove(id: string): Promise<boolean> {
+    return attempt(
+      'remove',
+      async () => {
+        const ok = await remove(resolveClient(), id);
+        setConfirmingDelete(false);
+        if (ok) setEditingId(null);
+        return ok;
+      },
+      id,
+    );
+  }
+
+  function openRow(id: string) {
+    setEditingId(id);
+    setConfirmingDelete(false);
+    setFailed((previous) => (previous?.kind === 'add' ? previous : null));
+  }
+
+  function closeRow() {
+    setEditingId(null);
+    setConfirmingDelete(false);
+    setFailed((previous) => (previous?.kind === 'add' ? previous : null));
+  }
+
+  function noticeFor(action: FailedAction) {
+    const removal = action.kind === 'remove';
+    return (
+      <RetryNotice
+        title={removal ? copy.removeErrorTitle : copy.saveErrorTitle}
+        message={removal ? copy.removeErrorBody : copy.saveErrorBody}
+        retryLabel={copy.retry}
+        onRetry={() => attempt(action.kind, action.run, action.entryId, true)}
+        testID="weight-retry-notice"
+      />
+    );
+  }
+
+  const isLoading = status === 'loading' || status === 'idle';
   const isLoadError = status === 'error' && entries.length === 0;
+  const shown = entries.slice(0, visibleCount);
 
   return (
     <View style={{ gap: spacing.xl }}>
@@ -139,54 +206,33 @@ export function WeightLogScreen({ client }: WeightLogScreenProps) {
         <Body>{copy.intro}</Body>
       </View>
 
-      {/* Add form (hidden while editing an existing entry). */}
-      {editingEntry ? null : (
-        <View style={{ gap: spacing.md }}>
-          <SectionTitle>{copy.formAddTitle}</SectionTitle>
-          <WeightEntryForm
-            unitSystem={unitSystem}
-            submitting={submitting}
-            onSubmit={handleAdd}
-          />
-        </View>
-      )}
-
-      {/* A failed save keeps the form's values; this is the gentle retry notice. */}
-      {error && !isLoadError ? (
-        <ErrorState
-          title={copy.saveErrorTitle}
-          message={copy.saveErrorBody}
-          retryLabel={copy.retry}
-          onRetry={clearError}
+      <View style={{ gap: spacing.md }}>
+        <SectionTitle>{copy.formAddTitle}</SectionTitle>
+        <WeightEntryForm
+          key={addFormKey}
+          unitSystem={unitSystem}
+          submitting={busy === 'add'}
+          onSubmit={handleAdd}
         />
-      ) : null}
-
-      {/* Edit form for a selected entry. */}
-      {editingEntry ? (
-        <View style={{ gap: spacing.md }}>
-          <SectionTitle>{copy.formEditTitle}</SectionTitle>
-          <WeightEntryForm
-            unitSystem={unitSystem}
-            entry={editingEntry}
-            submitting={submitting}
-            onSubmit={handleUpdate}
-            onCancel={() => setEditingId(null)}
+        {failed?.kind === 'add' ? noticeFor(failed) : null}
+        {saved.place === 'add' ? (
+          <SavedConfirmation
+            trigger={saved.count}
+            label={copy.savedConfirmation}
+            testID="weight-saved-confirmation"
           />
-        </View>
-      ) : null}
+        ) : null}
+      </View>
 
-      {/* List of entries. */}
       <View style={{ gap: spacing.md }}>
         <SectionTitle>{copy.listTitle}</SectionTitle>
 
         {isLoading && entries.length === 0 ? (
-          <Caption
-            color="plum"
-            accessibilityLabel={copy.loadingLabel}
-            accessibilityRole="progressbar"
-          >
-            {copy.loadingLabel}
-          </Caption>
+          <LoadingRegion label={copy.loadingLabel} style={{ gap: spacing.sm }}>
+            <Skeleton height={56} radius={radii.card} />
+            <Skeleton height={56} radius={radii.card} />
+            <Skeleton height={56} radius={radii.card} />
+          </LoadingRegion>
         ) : null}
 
         {isLoadError ? (
@@ -206,107 +252,81 @@ export function WeightLogScreen({ client }: WeightLogScreenProps) {
           />
         ) : null}
 
-        {entries.map((entry) => (
-          <WeightEntryRow
-            key={entry.id}
-            entry={entry}
-            unitSystem={unitSystem}
-            confirmingDelete={pendingDeleteId === entry.id}
-            disabled={editingId !== null}
-            onEdit={() => {
-              clearError();
-              setEditingId(entry.id);
-            }}
-            onAskDelete={() => setPendingDeleteId(entry.id)}
-            onCancelDelete={() => setPendingDeleteId(null)}
-            onConfirmDelete={() => void handleDelete(entry.id)}
+        <View style={{ gap: spacing.sm }}>
+          {shown.map((entry) => {
+            const date = formatEntryDate(entry.measured_at);
+            const weight = formatWeight(entry.weight_kg, unitSystem);
+            const expanded = editingId === entry.id;
+            const rowFailure =
+              failed && failed.kind !== 'add' && failed.entryId === entry.id
+                ? failed
+                : null;
+            return (
+              <LogRow
+                key={entry.id}
+                testID={`weight-row-${entry.id}`}
+                lead={date}
+                detail={weight}
+                note={entry.note}
+                accessibilityLabel={copy.rowLabel(date, weight)}
+                expanded={expanded}
+                disabled={busy !== null}
+                onPress={() => openRow(entry.id)}
+                footer={
+                  saved.place === entry.id && !expanded ? (
+                    <SavedConfirmation
+                      trigger={saved.count}
+                      label={copy.savedConfirmation}
+                      testID="weight-saved-confirmation"
+                    />
+                  ) : null
+                }
+              >
+                <SectionTitle>{copy.formEditTitle}</SectionTitle>
+                <WeightEntryForm
+                  unitSystem={unitSystem}
+                  entry={entry}
+                  submitting={busy === 'edit'}
+                  onSubmit={(values) => handleUpdate(entry.id, values)}
+                  onCancel={closeRow}
+                >
+                  {confirmingDelete ? (
+                    <ConfirmPanel
+                      title={copy.deleteConfirmTitle}
+                      body={copy.deleteConfirmBody}
+                      confirmLabel={copy.deleteConfirm}
+                      cancelLabel={copy.deleteCancel}
+                      onConfirm={() => void handleRemove(entry.id)}
+                      onCancel={() => setConfirmingDelete(false)}
+                      busy={busy === 'remove'}
+                    />
+                  ) : (
+                    <Button
+                      label={copy.deleteAction}
+                      variant="ghost"
+                      disabled={busy !== null}
+                      onPress={() => {
+                        setFailed(null);
+                        setConfirmingDelete(true);
+                      }}
+                    />
+                  )}
+                </WeightEntryForm>
+                {rowFailure ? noticeFor(rowFailure) : null}
+              </LogRow>
+            );
+          })}
+        </View>
+
+        {entries.length > visibleCount ? (
+          <Button
+            label={copy.showEarlier}
+            variant="secondary"
+            onPress={() => setVisibleCount((count) => count + WEIGHT_PAGE_SIZE)}
           />
-        ))}
+        ) : null}
       </View>
     </View>
-  );
-}
-
-interface WeightEntryRowProps {
-  entry: WeightEntry;
-  unitSystem: UnitSystem;
-  confirmingDelete: boolean;
-  disabled: boolean;
-  onEdit: () => void;
-  onAskDelete: () => void;
-  onCancelDelete: () => void;
-  onConfirmDelete: () => void;
-}
-
-function WeightEntryRow({
-  entry,
-  unitSystem,
-  confirmingDelete,
-  disabled,
-  onEdit,
-  onAskDelete,
-  onCancelDelete,
-  onConfirmDelete,
-}: WeightEntryRowProps) {
-  return (
-    <Card>
-      <View style={{ gap: spacing.sm }}>
-        <SectionTitle>{formatWeight(entry.weight_kg, unitSystem)}</SectionTitle>
-        <Caption color="plum">{formatDate(entry.measured_at)}</Caption>
-        {entry.note ? <Body>{entry.note}</Body> : null}
-
-        {confirmingDelete ? (
-          <View
-            accessibilityLiveRegion="polite"
-            style={{
-              gap: spacing.sm,
-              backgroundColor: colors.ivory,
-              borderRadius: radii.card,
-              borderWidth: 1,
-              borderColor: colors.blush,
-              padding: spacing.md,
-            }}
-          >
-            <Body>{copy.deleteConfirmBody}</Body>
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <View style={{ flexGrow: 1 }}>
-                <Button
-                  label={copy.deleteConfirm}
-                  variant="secondary"
-                  onPress={onConfirmDelete}
-                />
-              </View>
-              <View style={{ flexGrow: 1 }}>
-                <Button
-                  label={copy.deleteCancel}
-                  variant="ghost"
-                  onPress={onCancelDelete}
-                />
-              </View>
-            </View>
-          </View>
-        ) : (
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            <View style={{ flexGrow: 1 }}>
-              <Button
-                label={copy.editAction}
-                variant="ghost"
-                onPress={onEdit}
-                disabled={disabled}
-              />
-            </View>
-            <View style={{ flexGrow: 1 }}>
-              <Button
-                label={copy.deleteAction}
-                variant="ghost"
-                onPress={onAskDelete}
-                disabled={disabled}
-              />
-            </View>
-          </View>
-        )}
-      </View>
-    </Card>
   );
 }
 

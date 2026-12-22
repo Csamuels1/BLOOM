@@ -2,6 +2,9 @@ export {
   toWeeklyAverages,
   summarizeTrend,
   weekStartOf,
+  weeksBetween,
+  recentWeeks,
+  weekSpan,
   type WeeklyPoint,
   type WeighReading,
   type TrendSummary,
@@ -12,8 +15,17 @@ export {
   type Milestone,
   type MilestoneId,
 } from './milestones';
-export { ProgressChart } from './ProgressChart';
-export { ProgressSummary, directionSentence } from './ProgressSummary';
+export {
+  ProgressChart,
+  chartGeometry,
+  CHART_MAX_WEEKS,
+  CHART_MIN_SPAN_KG,
+} from './ProgressChart';
+export {
+  ProgressSummary,
+  directionSentence,
+  rangeSentence,
+} from './ProgressSummary';
 export {
   ProgressScreen,
   default,

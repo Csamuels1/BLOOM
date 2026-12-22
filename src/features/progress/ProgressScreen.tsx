@@ -4,23 +4,32 @@ import { View } from 'react-native';
 
 import {
   Body,
+  Button,
   Caption,
+  Card,
   EmptyState,
   ErrorState,
+  Illustration,
+  ListRow,
+  LoadingRegion,
   PageTitle,
   SectionTitle,
   Skeleton,
 } from '@/components';
 import { milestoneLabel, progressCopy as copy } from '@/content/progress';
-import { colors, radii, spacing } from '@/design/tokens';
+import { radii, spacing } from '@/design/tokens';
 import { useProfileStore } from '@/features/profile';
 import { useWeightStore, type UnitSystem } from '@/features/weight';
 import { getSupabaseClient, type AppSupabaseClient } from '@/lib/supabase';
 
-import { ProgressChart } from './ProgressChart';
+import { CHART_MAX_WEEKS, ProgressChart } from './ProgressChart';
 import { ProgressSummary } from './ProgressSummary';
 import { earnedMilestones } from './milestones';
-import { summarizeTrend, toWeeklyAverages } from './weeklyAverages';
+import {
+  recentWeeks,
+  summarizeTrend,
+  toWeeklyAverages,
+} from './weeklyAverages';
 
 export interface ProgressScreenProps {
   /** Injectable for tests; defaults to the shared client. */
@@ -51,9 +60,17 @@ export function ProgressScreen({ client }: ProgressScreenProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 
-  const points = useMemo(() => toWeeklyAverages(entries), [entries]);
+  // The chart and the words describe the same, most recent weeks (PRO-2).
+  const points = useMemo(
+    () => recentWeeks(toWeeklyAverages(entries), CHART_MAX_WEEKS),
+    [entries],
+  );
   const trend = useMemo(() => summarizeTrend(points), [points]);
-  const milestones = useMemo(() => earnedMilestones(entries), [entries]);
+  // Only the most recent moment, never a pile of them (PRO-4).
+  const latestMilestone = useMemo(
+    () => earnedMilestones(entries).at(-1) ?? null,
+    [entries],
+  );
 
   const isLoading = status === 'idle' || status === 'loading';
   const isError = status === 'error';
@@ -67,15 +84,11 @@ export function ProgressScreen({ client }: ProgressScreenProps) {
       </View>
 
       {isLoading ? (
-        <View
-          accessibilityRole="progressbar"
-          accessibilityLabel={copy.loadingLabel}
-          style={{ gap: spacing.sm }}
-        >
+        <LoadingRegion label={copy.loadingLabel} style={{ gap: spacing.sm }}>
           <Skeleton width="100%" height={140} radius={radii.card} />
           <Skeleton width="60%" height={16} />
           <Skeleton width="40%" height={16} />
-        </View>
+        </LoadingRegion>
       ) : null}
 
       {isError ? (
@@ -99,34 +112,52 @@ export function ProgressScreen({ client }: ProgressScreenProps) {
 
       {!isLoading && !isError && !isEmpty ? (
         <>
+          {/* Ways in once she has entries (PRO-1). */}
+          <View style={{ gap: spacing.sm }}>
+            <Button
+              label={copy.logWeightAction}
+              variant="secondary"
+              onPress={() => router.navigate('/weight-log')}
+            />
+            <ListRow
+              label={copy.seeEntriesAction}
+              onPress={() => router.navigate('/weight-log')}
+            />
+          </View>
+
           <View style={{ gap: spacing.sm }}>
             <SectionTitle>{copy.chartTitle}</SectionTitle>
             <ProgressChart points={points} />
             <Caption color="plum">{copy.chartNote}</Caption>
           </View>
 
-          <ProgressSummary trend={trend} unitSystem={unitSystem} />
+          <ProgressSummary
+            trend={trend}
+            points={points}
+            unitSystem={unitSystem}
+          />
 
-          {milestones.length > 0 ? (
-            <View style={{ gap: spacing.sm }}>
+          {latestMilestone ? (
+            <Card testID="progress-milestone">
               <SectionTitle>{copy.milestonesTitle}</SectionTitle>
               <View
                 style={{
-                  backgroundColor: colors.ivory,
-                  borderRadius: radii.card,
-                  borderWidth: 1,
-                  borderColor: colors.mutedSage,
-                  padding: spacing.lg,
-                  gap: spacing.sm,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: spacing.md,
                 }}
               >
-                {milestones.map((milestone) => (
-                  <Body key={milestone.id}>
-                    • {milestoneLabel(milestone.id)}
-                  </Body>
-                ))}
+                <Illustration
+                  name={
+                    latestMilestone.weeksRequired >= 4 ? 'leaves' : 'sprout'
+                  }
+                  size={56}
+                />
+                <Body style={{ flex: 1 }}>
+                  {milestoneLabel(latestMilestone.id)}
+                </Body>
               </View>
-            </View>
+            </Card>
           ) : null}
         </>
       ) : null}
