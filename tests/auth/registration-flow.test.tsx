@@ -14,8 +14,12 @@ jest.mock('@/lib/supabase', () => ({
 }));
 
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
-  router: { replace: (...args: unknown[]) => mockReplace(...args) },
+  router: {
+    replace: (...args: unknown[]) => mockReplace(...args),
+    push: (...args: unknown[]) => mockPush(...args),
+  },
 }));
 
 jest.mock('@/features/auth/authService', () => ({
@@ -118,5 +122,22 @@ describe('registration flow', () => {
       await screen.findByText(copy.errPasswordsMismatch),
     ).toBeOnTheScreen();
     expect(mockedRegister).not.toHaveBeenCalled();
+  });
+
+  it('links to the privacy policy and terms before an account exists (AUTH-3)', () => {
+    render(<RegisterScreen />);
+    fireEvent.press(screen.getByRole('link', { name: copy.legalLink }));
+    expect(mockPush).toHaveBeenCalledWith('/privacy-and-terms');
+  });
+
+  it('shows the blossom, and BLOOM is not a second heading (AUTH-4)', () => {
+    render(<RegisterScreen />);
+    expect(
+      screen.getByTestId('illustration-blossom', {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'BLOOM' })).toBeNull();
+    expect(screen.getAllByRole('header')).toHaveLength(1);
   });
 });

@@ -1,9 +1,11 @@
 import type { OnboardingDraft } from '@/features/onboarding/schema';
 import {
+  ONBOARDING_SECTIONS,
   isLastStep,
   isOptionalStep,
   nextStepId,
   prevStepId,
+  sectionFor,
   visibleStepIds,
 } from '@/features/onboarding/steps';
 
@@ -37,7 +39,7 @@ describe('onboarding conditional navigation', () => {
     const draft: OnboardingDraft = { isPregnant: false };
     const visible = visibleStepIds(draft);
     expect(visible).not.toContain('pregnancy-boundary');
-    expect(nextStepId('pregnancy', draft)).toBe('postpartum');
+    expect(nextStepId('pregnancy', draft)).toBe('region-units');
   });
 
   it('shows postpartum months and feeding only when postpartum', () => {
@@ -55,13 +57,13 @@ describe('onboarding conditional navigation', () => {
     };
     expect(visibleStepIds(notPostpartum)).not.toContain('postpartum-months');
     expect(visibleStepIds(notPostpartum)).not.toContain('feeding');
-    // Conditional navigation jumps straight to stats.
-    expect(nextStepId('postpartum', notPostpartum)).toBe('stats');
+    // Conditional navigation jumps straight to the food step.
+    expect(nextStepId('postpartum', notPostpartum)).toBe('dietary-allergens');
   });
 
   it('supports back navigation along the visible path', () => {
     const draft: OnboardingDraft = { isPregnant: false };
-    expect(prevStepId('postpartum', draft)).toBe('pregnancy');
+    expect(prevStepId('region-units', draft)).toBe('pregnancy');
     expect(prevStepId('welcome', draft)).toBeNull();
   });
 
@@ -75,5 +77,29 @@ describe('onboarding conditional navigation', () => {
   it('ends the flow at the preview for a complete non-pregnant path', () => {
     const draft: OnboardingDraft = { isPregnant: false };
     expect(isLastStep('preview', draft)).toBe(true);
+  });
+
+  it('asks region and units before height (ONB-7)', () => {
+    const visible = visibleStepIds({ isPregnant: false });
+    expect(visible.indexOf('region-units')).toBeLessThan(
+      visible.indexOf('stats'),
+    );
+  });
+
+  it('never moves the section bar backwards along any path (ONB-6)', () => {
+    const drafts: OnboardingDraft[] = [
+      { isPregnant: false },
+      { isPregnant: false, postpartumStatus: 'postpartum' },
+      { isPregnant: false, postpartumStatus: 'not_postpartum' },
+    ];
+    for (const draft of drafts) {
+      const order = visibleStepIds(draft)
+        .map(sectionFor)
+        .filter((section) => section !== null)
+        .map((section) => ONBOARDING_SECTIONS.indexOf(section));
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+    }
+    expect(sectionFor('welcome')).toBeNull();
+    expect(sectionFor('pregnancy-boundary')).toBeNull();
   });
 });

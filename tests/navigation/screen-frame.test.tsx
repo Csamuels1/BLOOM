@@ -108,6 +108,29 @@ describe('Back control (#174)', () => {
     expect(view.getPathname()).toBe('/');
   });
 
+  it('goes to sign-in from a signed-out page with no history', async () => {
+    const view = renderRouter(
+      {
+        _layout: () => <Stack />,
+        'sign-in': stub('Sign-in screen'),
+        legal: function Legal() {
+          return (
+            <ScreenFrame fallbackHref="/sign-in">
+              <Text>Legal page</Text>
+            </ScreenFrame>
+          );
+        },
+      },
+      { initialUrl: '/legal' },
+    );
+    await screen.findByText('Legal page');
+
+    pressBack();
+
+    expect(await screen.findByText('Sign-in screen')).toBeOnTheScreen();
+    expect(view.getPathname()).toBe('/sign-in');
+  });
+
   it('is a labelled 48dp button whose name is its visible text', async () => {
     renderRouter({ index: Framed });
     const back = await screen.findByRole('button', { name: copy.back });

@@ -28,6 +28,8 @@ export const authCopy = {
     'BLOOM is made for adults. This is required to create an account.',
   registerAction: 'Create account',
   toSignIn: 'Already have an account? Sign in',
+  // Signed-out legal pages (AUTH-3): placeholders until the owner's final text.
+  legalLink: 'Read our privacy policy and terms',
 
   // Verify email
   verifyHeading: 'Check your email',
@@ -38,6 +40,8 @@ export const authCopy = {
   verifyToSignIn: 'Back to sign in',
   verifyUnverifiedNotice:
     'This account still needs email verification. Check your inbox for the link.',
+  verifyDelayHint:
+    'It can take a few minutes. Your spam folder is worth a look too.',
 
   // Forgot / reset password
   forgotHeading: 'Reset your password',
@@ -53,7 +57,9 @@ export const authCopy = {
   updateBody: 'Enter a new password for your account.',
   newPasswordLabel: 'New password',
   updateAction: 'Save new password',
-  updateDone: 'Your password is updated. You can sign in now.',
+  updateDone: 'Your password is updated.',
+  // She is already signed in after a reset, so the button opens the app (AUTH-5).
+  updateContinue: 'Continue to BLOOM',
 
   // Validation (client-side, shown inline)
   errEmailRequired: 'Enter your email.',

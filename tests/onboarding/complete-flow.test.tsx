@@ -62,25 +62,25 @@ describe('complete onboarding flow (no backend)', () => {
     // Goal -> pregnancy
     pressRadio(copy.goalMaintainTitle);
     pressButton(copy.continue);
-    // Pregnancy (No) -> postpartum
+    // Pregnancy (No) -> region/units
     pressRadio(copy.pregnancyNo);
     pressButton(copy.continue);
-    // Postpartum (not right now) -> stats (months/feeding skipped)
-    pressRadio(copy.postpartumNo);
+    // Region/units (locale-defaulted) come before height (ONB-7)
     pressButton(copy.continue);
-    // Stats -> region/units
+    // Height, in centimetres for the metric locale -> postpartum
     fireEvent.changeText(screen.getByLabelText(copy.heightLabel), '165');
     pressButton(copy.continue);
-    // Region/units (locale-defaulted) -> dietary/allergens
+    // Postpartum (not right now) -> dietary (months/feeding skipped)
+    pressRadio(copy.postpartumNo);
     pressButton(copy.continue);
     // Dietary/allergens (empty is allowed) -> cycle
     pressButton(copy.continue);
     // Cycle is optional: skip -> plan reveal
     pressButton(copy.skip);
 
-    // Plan reveal: narrative, range, meals, CTA.
+    // Plan reveal: narrative, meals, CTA, and no calorie figure (ONB-5).
     expect(screen.getByText(copy.planNarrative)).toBeOnTheScreen();
-    expect(screen.getByText(copy.planRange)).toBeOnTheScreen();
+    expect(screen.queryByText(/kcal|calorie/i)).toBeNull();
     // Region defaulted to the mocked NG locale, so meals are Nigerian.
     expect(
       screen.getByText('Jollof rice with grilled chicken and sautéed greens'),

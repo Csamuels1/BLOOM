@@ -16,14 +16,19 @@ export interface ScreenFrameProps {
   keyboardSafe?: boolean;
   /** Widest the centred column may grow, in dp. */
   maxWidth?: number;
+  /**
+   * Where Back goes when there is no previous screen (for example after a
+   * link). Today by default; signed-out pages pass '/sign-in'.
+   */
+  fallbackHref?: '/' | '/sign-in';
 }
 
-/** Return to the previous screen, or to Today when there is none. */
-function goBack() {
+/** Return to the previous screen, or to the fallback when there is none. */
+function goBack(fallbackHref: '/' | '/sign-in') {
   if (router.canGoBack()) {
     router.back();
   } else {
-    router.replace('/');
+    router.replace(fallbackHref);
   }
 }
 
@@ -36,6 +41,7 @@ export function ScreenFrame({
   children,
   keyboardSafe = false,
   maxWidth = 560,
+  fallbackHref = '/',
 }: ScreenFrameProps) {
   const column = { maxWidth, width: '100%', alignSelf: 'center' } as const;
   const content = (
@@ -60,7 +66,7 @@ export function ScreenFrame({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={copy.back}
-          onPress={goBack}
+          onPress={() => goBack(fallbackHref)}
           style={{ alignSelf: 'flex-start', minHeight: minTouchTarget }}
         >
           {/* Visual on a plain View, not the style function (#146). */}

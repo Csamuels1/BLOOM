@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { Body, Button, Checkbox } from '@/components';
+import { Body, Button, Checkbox, FieldError } from '@/components';
 import { authCopy as copy } from '@/content/auth';
 import { spacing } from '@/design/tokens';
 import {
@@ -13,6 +13,7 @@ import {
   ControlledTextField,
   messageForReason,
   registerSchema,
+  TextLink,
   registerWithEmail,
   type RegisterValues,
 } from '@/features/auth';
@@ -55,6 +56,7 @@ export default function RegisterScreen() {
     <AuthScaffold
       heading={copy.registerHeading}
       intro={copy.registerIntro}
+      illustration
       footer={
         <Button
           label={copy.toSignIn}
@@ -120,15 +122,13 @@ export default function RegisterScreen() {
         />
         <Body>{copy.ageConfirmHint}</Body>
 
-        {formError ? (
-          <Body
-            color="terracotta"
-            accessibilityLiveRegion="polite"
-            role="alert"
-          >
-            {formError}
-          </Body>
-        ) : null}
+        {formError ? <FieldError message={formError} /> : null}
+
+        {/* Placeholder pages until the owner's final text (AUTH-3). */}
+        <TextLink
+          label={copy.legalLink}
+          onPress={() => router.push('/privacy-and-terms')}
+        />
 
         <Button
           label={copy.registerAction}

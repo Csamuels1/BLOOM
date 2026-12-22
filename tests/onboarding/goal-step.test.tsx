@@ -27,10 +27,11 @@ describe('GoalStep', () => {
     expect(screen.queryByText(/scale|weigh-in|pounds|kilograms/i)).toBeNull();
   });
 
-  it('cannot continue until a goal is chosen', () => {
+  it('cannot continue until a goal is chosen, and says so gently', () => {
     render(<GoalStep />);
     fireEvent.press(screen.getByRole('button', { name: copy.goalContinue }));
-    // Nothing selected: no patch and no advance.
+    // Nothing selected: no patch and no advance, but a polite prompt.
+    expect(screen.getByText(copy.choosePrompt)).toBeOnTheScreen();
     expect(useOnboardingStore.getState().draft.goal).toBeUndefined();
     expect(useOnboardingStore.getState().currentStepId).toBe('goal');
   });

@@ -9,8 +9,22 @@ import type { OnboardingDraft } from './schema';
  * care boundary — none of the weight-oriented steps are available — so BLOOM
  * never produces a pregnancy weight-target plan (docs/PRODUCT_BRIEF.md).
  */
+/**
+ * The four parts of setup shown by the progress bar (ONB-6). Steps are ordered
+ * so the section never goes backwards along the flow.
+ */
+export const ONBOARDING_SECTIONS = [
+  'about',
+  'recovery',
+  'food',
+  'nearly',
+] as const;
+export type OnboardingSection = (typeof ONBOARDING_SECTIONS)[number];
+
 export interface StepDef {
   id: string;
+  /** Section for the progress bar; none on welcome and the care boundary. */
+  section?: OnboardingSection;
   /** Optional steps can be skipped without entering data. */
   optional?: boolean;
   /** Conditional navigation: a step is reachable only when this holds. */
@@ -19,26 +33,30 @@ export interface StepDef {
 
 const notPregnant = (d: OnboardingDraft): boolean => d.isPregnant !== true;
 
+// Region and units come before height, so height can be asked in her own units
+// (ONB-7).
 export const ONBOARDING_STEPS = [
   { id: 'welcome' },
-  { id: 'goal' },
-  { id: 'pregnancy' },
+  { id: 'goal', section: 'about' },
+  { id: 'pregnancy', section: 'about' },
   { id: 'pregnancy-boundary', available: (d) => d.isPregnant === true },
-  { id: 'postpartum', available: notPregnant },
+  { id: 'region-units', section: 'about', available: notPregnant },
+  { id: 'stats', section: 'about', available: notPregnant },
+  { id: 'postpartum', section: 'recovery', available: notPregnant },
   {
     id: 'postpartum-months',
+    section: 'recovery',
     available: (d) => notPregnant(d) && d.postpartumStatus === 'postpartum',
   },
   {
     id: 'feeding',
+    section: 'recovery',
     optional: true,
     available: (d) => notPregnant(d) && d.postpartumStatus === 'postpartum',
   },
-  { id: 'stats', available: notPregnant },
-  { id: 'region-units', available: notPregnant },
-  { id: 'dietary-allergens', available: notPregnant },
-  { id: 'cycle', optional: true, available: notPregnant },
-  { id: 'preview', available: notPregnant },
+  { id: 'dietary-allergens', section: 'food', available: notPregnant },
+  { id: 'cycle', section: 'nearly', optional: true, available: notPregnant },
+  { id: 'preview', section: 'nearly', available: notPregnant },
 ] as const satisfies readonly StepDef[];
 
 export type OnboardingStepId = (typeof ONBOARDING_STEPS)[number]['id'];
@@ -92,4 +110,36 @@ export function isLastStep(
   draft: OnboardingDraft,
 ): boolean {
   return nextStepId(current, draft) === null;
+}
+
+/** The progress-bar section a step belongs to, or null where none is shown. */
+export function sectionFor(id: OnboardingStepId): OnboardingSection | null {
+  return def(id).section ?? null;
+}
+
+/**
+ * True when a required step has no answer yet. Used when she edits one answer
+ * from the summary: a newly needed step (such as how long ago, after changing
+ * to "postpartum") is asked before returning to the summary.
+ */
+export function needsAnswer(
+  id: OnboardingStepId,
+  draft: OnboardingDraft,
+): boolean {
+  switch (id) {
+    case 'goal':
+      return draft.goal === undefined;
+    case 'pregnancy':
+      return draft.isPregnant === undefined;
+    case 'region-units':
+      return draft.countryCode === undefined;
+    case 'stats':
+      return draft.heightCm === undefined;
+    case 'postpartum':
+      return draft.postpartumStatus === undefined;
+    case 'postpartum-months':
+      return draft.postpartumMonths === undefined;
+    default:
+      return false;
+  }
 }

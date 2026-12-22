@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { View } from 'react-native';
 
-import { Body, Button } from '@/components';
+import { Button, FieldError } from '@/components';
 import { authCopy as copy } from '@/content/auth';
 import { spacing } from '@/design/tokens';
 import {
@@ -37,7 +37,11 @@ export default function SignInScreen() {
       return;
     }
     if (result.reason === 'unverified') {
-      router.push('/verify');
+      // Pass the email so the verify screen can offer to resend (AUTH-1).
+      router.push({
+        pathname: '/verify',
+        params: { email: values.email, unverified: '1' },
+      });
       return;
     }
     setFormError(messageForReason(result.reason));
@@ -47,6 +51,7 @@ export default function SignInScreen() {
     <AuthScaffold
       heading={copy.signInHeading}
       intro={copy.signInIntro}
+      illustration
       footer={
         <>
           <Button
@@ -92,15 +97,7 @@ export default function SignInScreen() {
           textContentType="password"
         />
 
-        {formError ? (
-          <Body
-            color="terracotta"
-            accessibilityLiveRegion="polite"
-            role="alert"
-          >
-            {formError}
-          </Body>
-        ) : null}
+        {formError ? <FieldError message={formError} /> : null}
 
         <Button
           label={copy.signInAction}

@@ -59,7 +59,13 @@ describe('sign-in flow', () => {
     fill('a@b.co', 'secret123');
     fireEvent.press(screen.getByRole('button', { name: copy.signInAction }));
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/verify'));
+    // The email goes along, so the verify screen can resend (AUTH-1).
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/verify',
+        params: { email: 'a@b.co', unverified: '1' },
+      }),
+    );
   });
 
   it('does not show an error on success (the guard handles navigation)', async () => {

@@ -1,19 +1,26 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Body, Button, PageTitle, Typography } from '@/components';
+import { Body, Button, Pill } from '@/components';
 import { onboardingCopy as copy } from '@/content/onboarding';
 import { spacing } from '@/design/tokens';
 
 import { useOnboardingStore } from '../onboardingStore';
-import { MAX_POSTPARTUM_MONTHS } from '../schema';
-
-const DEFAULT_MONTHS = 3;
+import {
+  POSTPARTUM_TIME_LABELS,
+  POSTPARTUM_TIME_MONTHS,
+  POSTPARTUM_TIMES,
+  postpartumTimeForMonths,
+  type PostpartumTime,
+} from '../postpartumTime';
+import { ChoosePrompt } from './ChoosePrompt';
+import { StepHeading } from './StepHeading';
 
 /**
- * Postpartum months (issue #14, conditional on a postpartum answer). A stepper
- * keeps input simple and accessible — a rough number is fine — and clamps to
- * 0–24 months, the range the MVP contextualizes.
+ * How long ago (issue #14, ONB-9; shown only after a postpartum answer). Broad
+ * choices as wrapping pills, so weeks count in early recovery and no answer is
+ * many taps away. Nothing is chosen for her. Each choice stores a month value
+ * the recovery context handles correctly (see postpartumTime.ts).
  */
 export function PostpartumMonthsStep() {
   const draftMonths = useOnboardingStore(
@@ -21,52 +28,44 @@ export function PostpartumMonthsStep() {
   );
   const patch = useOnboardingStore((state) => state.patch);
   const next = useOnboardingStore((state) => state.next);
-  const [months, setMonths] = useState(draftMonths ?? DEFAULT_MONTHS);
-
-  const clamp = (value: number) =>
-    Math.max(0, Math.min(MAX_POSTPARTUM_MONTHS, value));
-  const unit = months === 1 ? copy.monthsUnitOne : copy.monthsUnitMany;
+  const [selected, setSelected] = useState<PostpartumTime | undefined>(
+    postpartumTimeForMonths(draftMonths),
+  );
+  const [prompt, setPrompt] = useState(false);
 
   return (
     <View style={{ gap: spacing.lg }}>
-      <PageTitle>{copy.monthsHeading}</PageTitle>
+      <StepHeading>{copy.monthsHeading}</StepHeading>
       <Body>{copy.monthsIntro}</Body>
 
       <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: spacing.xl,
-        }}
+        accessibilityRole="radiogroup"
+        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}
       >
-        <Button
-          label="−"
-          variant="secondary"
-          accessibilityLabel={copy.monthsDecrease}
-          disabled={months <= 0}
-          onPress={() => setMonths((value) => clamp(value - 1))}
-        />
-        <Typography
-          variant="display"
-          accessibilityLiveRegion="polite"
-          accessibilityLabel={`${months} ${unit}`}
-        >
-          {`${months} ${unit}`}
-        </Typography>
-        <Button
-          label="+"
-          variant="secondary"
-          accessibilityLabel={copy.monthsIncrease}
-          disabled={months >= MAX_POSTPARTUM_MONTHS}
-          onPress={() => setMonths((value) => clamp(value + 1))}
-        />
+        {POSTPARTUM_TIMES.map((time) => (
+          <Pill
+            key={time}
+            role="radio"
+            label={POSTPARTUM_TIME_LABELS[time]}
+            selected={selected === time}
+            onPress={() => {
+              setSelected(time);
+              setPrompt(false);
+            }}
+          />
+        ))}
       </View>
+
+      {prompt ? <ChoosePrompt message={copy.choosePrompt} /> : null}
 
       <Button
         label={copy.continue}
         onPress={() => {
-          patch({ postpartumMonths: months });
+          if (!selected) {
+            setPrompt(true);
+            return;
+          }
+          patch({ postpartumMonths: POSTPARTUM_TIME_MONTHS[selected] });
           next();
         }}
       />

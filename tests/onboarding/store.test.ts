@@ -12,6 +12,7 @@ beforeEach(async () => {
   useOnboardingStore.setState({
     draft: {},
     currentStepId: 'welcome',
+    returnTo: null,
     hydrated: false,
   });
 });
@@ -31,7 +32,7 @@ describe('onboarding store', () => {
     store.goTo('pregnancy');
     store.patch({ isPregnant: false });
     store.next();
-    expect(useOnboardingStore.getState().currentStepId).toBe('postpartum');
+    expect(useOnboardingStore.getState().currentStepId).toBe('region-units');
     useOnboardingStore.getState().back();
     expect(useOnboardingStore.getState().currentStepId).toBe('pregnancy');
   });
@@ -42,11 +43,15 @@ describe('onboarding store', () => {
 
     store.goTo('feeding');
     useOnboardingStore.getState().skip();
-    expect(useOnboardingStore.getState().currentStepId).toBe('stats');
+    expect(useOnboardingStore.getState().currentStepId).toBe(
+      'dietary-allergens',
+    );
 
     // A required step cannot be skipped.
     useOnboardingStore.getState().skip();
-    expect(useOnboardingStore.getState().currentStepId).toBe('stats');
+    expect(useOnboardingStore.getState().currentStepId).toBe(
+      'dietary-allergens',
+    );
   });
 
   it('resets the draft and returns to the first step', () => {
@@ -84,5 +89,64 @@ describe('onboarding store', () => {
     expect(useOnboardingStore.getState().draft.goal).toBe('gain');
     expect(useOnboardingStore.getState().currentStepId).toBe('goal');
     expect(useOnboardingStore.getState().hydrated).toBe(true);
+  });
+});
+
+describe('editing one answer from the summary (ONB-10)', () => {
+  const complete = {
+    goal: 'loss',
+    isPregnant: false,
+    countryCode: 'NG',
+    unitSystem: 'metric',
+    heightCm: 165,
+    postpartumStatus: 'not_postpartum',
+    allergens: [],
+    dietaryPreferences: [],
+  } as const;
+
+  beforeEach(() => {
+    useOnboardingStore.setState({
+      draft: { ...complete, allergens: [], dietaryPreferences: [] },
+      currentStepId: 'preview',
+      returnTo: null,
+    });
+  });
+
+  it('returns to the summary after Continue', () => {
+    useOnboardingStore.getState().editStep('goal');
+    expect(useOnboardingStore.getState().currentStepId).toBe('goal');
+    useOnboardingStore.getState().patch({ goal: 'gain' });
+    useOnboardingStore.getState().next();
+    expect(useOnboardingStore.getState().currentStepId).toBe('preview');
+    expect(useOnboardingStore.getState().returnTo).toBeNull();
+  });
+
+  it('returns to the summary on Back too', () => {
+    useOnboardingStore.getState().editStep('stats');
+    useOnboardingStore.getState().back();
+    expect(useOnboardingStore.getState().currentStepId).toBe('preview');
+  });
+
+  it('asks how long ago when the edit makes her postpartum', () => {
+    useOnboardingStore.getState().editStep('postpartum');
+    useOnboardingStore.getState().patch({ postpartumStatus: 'postpartum' });
+    useOnboardingStore.getState().next();
+    expect(useOnboardingStore.getState().currentStepId).toBe(
+      'postpartum-months',
+    );
+    useOnboardingStore.getState().patch({ postpartumMonths: 2 });
+    useOnboardingStore.getState().next();
+    // Feeding is optional, so it is not forced; straight back to the summary.
+    expect(useOnboardingStore.getState().currentStepId).toBe('preview');
+  });
+
+  it('follows the care boundary when the edit says she is pregnant', () => {
+    useOnboardingStore.getState().editStep('pregnancy');
+    useOnboardingStore.getState().patch({ isPregnant: true });
+    useOnboardingStore.getState().next();
+    expect(useOnboardingStore.getState().currentStepId).toBe(
+      'pregnancy-boundary',
+    );
+    expect(useOnboardingStore.getState().returnTo).toBeNull();
   });
 });
