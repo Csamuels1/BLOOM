@@ -2,7 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Image, View } from 'react-native';
 
-import { Button, Caption } from '@/components';
+import { Button, Caption, FieldError } from '@/components';
 import { communityMediaCopy as copy } from '@/content/communityMedia';
 import { colors, radii, spacing } from '@/design/tokens';
 
@@ -121,7 +121,7 @@ export function PostMediaPicker({
               backgroundColor: colors.mutedSage,
             }}
           />
-          <Caption color="sage">{copy.attachedLabel}</Caption>
+          <Caption color="plum">{copy.attachedLabel}</Caption>
           <Button
             label={copy.removeAttachedLabel}
             variant="ghost"
@@ -146,7 +146,7 @@ export function PostMediaPicker({
         </View>
       )}
 
-      <Caption color="sage">{copy.reviewNote}</Caption>
+      <Caption color="plum">{copy.reviewNote}</Caption>
 
       {uploading ? (
         <Caption accessibilityLiveRegion="polite" role="status" color="plum">
@@ -154,11 +154,7 @@ export function PostMediaPicker({
         </Caption>
       ) : null}
 
-      {message ? (
-        <Caption accessibilityLiveRegion="polite" role="alert" color="plum">
-          {message}
-        </Caption>
-      ) : null}
+      {message ? <FieldError message={message} /> : null}
     </View>
   );
 }

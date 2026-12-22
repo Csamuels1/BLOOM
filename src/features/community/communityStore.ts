@@ -66,6 +66,12 @@ interface CommunityState {
   receivedSupport: SupportMap;
   isPro: boolean;
   status: CommunityStatus;
+  /** True when older posts exist beyond those loaded. */
+  hasMore: boolean;
+  /** True while the next page is loading. */
+  loadingMore: boolean;
+  /** True when the last "Show more" failed (the loaded posts stay). */
+  moreError: boolean;
   /** A gentle, retryable feed-load error, or null. */
   error: string | null;
   /** A gentle error from delete/support, or null. */
@@ -78,8 +84,10 @@ interface CommunityState {
     client: AppSupabaseClient,
     space: CommunitySpace,
   ) => Promise<void>;
-  /** (Re)load the current space's feed. Safe to call again to retry. */
+  /** (Re)load the first page of the current space. Safe to call to retry. */
   load: (client: AppSupabaseClient) => Promise<void>;
+  /** Load the next page of older posts, after the ones already shown. */
+  loadMore: (client: AppSupabaseClient) => Promise<void>;
   /** Share a post in the current space; resolves true on success. */
   /** Create a post (pending review); resolves to the created post, or null. */
   post: (
@@ -107,9 +115,35 @@ const initialState = {
   receivedSupport: {},
   isPro: false,
   status: 'idle' as CommunityStatus,
+  hasMore: false,
+  loadingMore: false,
+  moreError: false,
   error: null,
   actionError: null,
 };
+
+/** The viewer's quiet-support signals for a set of posts (yes/no only). */
+async function supportFor(
+  client: AppSupabaseClient,
+  posts: CommunityPost[],
+  viewerId: string | null,
+): Promise<{ mine: SupportMap; received: SupportMap }> {
+  const othersApproved = posts
+    .filter((p) => p.author_id !== viewerId && p.status === 'approved')
+    .map((p) => p.id);
+  const ownApproved = posts
+    .filter((p) => p.author_id === viewerId && p.status === 'approved')
+    .map((p) => p.id);
+  const [mine, received] = await Promise.all([
+    listMySupport(client, othersApproved),
+    listReceivedSupport(client, ownApproved),
+  ]);
+  // Support signals are a gentle extra; the feed still shows without them.
+  return {
+    mine: mine.ok ? mine.value : {},
+    received: received.ok ? received.value : {},
+  };
+}
 
 /** Post ids with a support request in flight (module scope; not UI state). */
 const supportInFlight = new Set<string>();
@@ -131,7 +165,14 @@ export const useCommunityStore = create<CommunityState>((set, get) => ({
   },
 
   chooseSpace: async (client, space) => {
-    set({ space, posts: [], mySupport: {}, receivedSupport: {} });
+    set({
+      space,
+      posts: [],
+      hasMore: false,
+      moreError: false,
+      mySupport: {},
+      receivedSupport: {},
+    });
     await writeStoredSpace(get().viewerId, space);
     await get().load(client);
   },
@@ -139,7 +180,7 @@ export const useCommunityStore = create<CommunityState>((set, get) => ({
   load: async (client) => {
     const space = get().space;
     if (!space) return;
-    set({ status: 'loading', error: null });
+    set({ status: 'loading', error: null, moreError: false });
     const result = await listPosts(client, space);
     // Ignore a stale response if the viewer switched spaces meanwhile.
     if (get().space !== space) return;
@@ -148,29 +189,42 @@ export const useCommunityStore = create<CommunityState>((set, get) => ({
       return;
     }
 
-    const posts = result.value;
-    const viewerId = get().viewerId;
-    const othersApproved = posts
-      .filter((p) => p.author_id !== viewerId && p.status === 'approved')
-      .map((p) => p.id);
-    const ownApproved = posts
-      .filter((p) => p.author_id === viewerId && p.status === 'approved')
-      .map((p) => p.id);
-
-    const [mine, received] = await Promise.all([
-      listMySupport(client, othersApproved),
-      listReceivedSupport(client, ownApproved),
-    ]);
+    const { posts, hasMore } = result.value;
+    const support = await supportFor(client, posts, get().viewerId);
     if (get().space !== space) return;
 
     set({
       posts,
-      // Support signals are a gentle extra; the feed still shows without them.
-      mySupport: mine.ok ? mine.value : {},
-      receivedSupport: received.ok ? received.value : {},
+      hasMore,
+      mySupport: support.mine,
+      receivedSupport: support.received,
       status: 'loaded',
       error: null,
     });
+  },
+
+  loadMore: async (client) => {
+    const { space, posts: shown, loadingMore, hasMore } = get();
+    if (!space || loadingMore || !hasMore) return;
+    set({ loadingMore: true, moreError: false });
+    const result = await listPosts(client, space, shown.length);
+    if (get().space !== space) return;
+    if (!result.ok) {
+      set({ loadingMore: false, moreError: true });
+      return;
+    }
+    // New posts may have arrived meanwhile; never show one twice.
+    const known = new Set(get().posts.map((p) => p.id));
+    const older = result.value.posts.filter((p) => !known.has(p.id));
+    const support = await supportFor(client, older, get().viewerId);
+    if (get().space !== space) return;
+    set((state) => ({
+      posts: [...state.posts, ...older],
+      hasMore: result.value.hasMore,
+      mySupport: { ...state.mySupport, ...support.mine },
+      receivedSupport: { ...state.receivedSupport, ...support.received },
+      loadingMore: false,
+    }));
   },
 
   post: async (client, body) => {

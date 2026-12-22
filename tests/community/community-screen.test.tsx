@@ -8,6 +8,7 @@ import {
 import { Text } from 'react-native';
 
 import { communityCopy as copy } from '@/content/community';
+import { subscriptionCopy } from '@/content/subscription';
 import {
   CommunityFeedScreen,
   PostCard,
@@ -75,6 +76,13 @@ function responder(options: {
 async function chooseRecovery() {
   fireEvent.press(
     await screen.findByRole('radio', { name: copy.spaceRecoveryTitle }),
+  );
+}
+
+/** Pro members open the composer from its "Share something" button. */
+async function openComposer() {
+  fireEvent.press(
+    await screen.findByRole('button', { name: copy.composerTitle }),
   );
 }
 
@@ -181,7 +189,9 @@ describe('free reads, Pro posts and reacts', () => {
     await chooseRecovery();
 
     expect(await screen.findByText('Hello all')).toBeOnTheScreen();
-    expect(screen.getByText(copy.composerTitle)).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: copy.composerTitle }),
+    ).toBeOnTheScreen();
     expect(screen.queryByText(copy.proNoteTitle)).toBeNull();
 
     fireEvent.press(screen.getByRole('button', { name: copy.supportAction }));
@@ -205,7 +215,9 @@ describe('free reads, Pro posts and reacts', () => {
     });
     render(<CommunityFeedScreen client={client} />);
     await chooseRecovery();
-    expect(await screen.findByText(copy.yourPost)).toBeOnTheScreen();
+    expect(
+      await screen.findByText(new RegExp(`^${copy.yourPost} · `)),
+    ).toBeOnTheScreen();
     expect(
       screen.queryByRole('button', { name: copy.supportAction }),
     ).toBeNull();
@@ -329,6 +341,7 @@ describe('composer', () => {
     });
     render(<CommunityFeedScreen client={client} />);
     await chooseRecovery();
+    await openComposer();
 
     fireEvent.changeText(
       await screen.findByLabelText(copy.composerLabel),
@@ -347,6 +360,7 @@ describe('composer', () => {
     });
     render(<CommunityFeedScreen client={client} />);
     await chooseRecovery();
+    await openComposer();
 
     fireEvent.changeText(
       await screen.findByLabelText(copy.composerLabel),
@@ -382,5 +396,88 @@ describe('render slots', () => {
     );
     expect(screen.getByText('media:p1')).toBeOnTheScreen();
     expect(screen.getByText('actions:p1')).toBeOnTheScreen();
+  });
+});
+
+describe('calmer feed (#184)', () => {
+  it('shrinks the chooser to pills once a space is chosen', async () => {
+    const { client } = makeFakeClient({ respond: responder({}) });
+    render(<CommunityFeedScreen client={client} />);
+    expect(await screen.findByText(copy.chooserTitle)).toBeOnTheScreen();
+    await chooseRecovery();
+    await waitFor(() =>
+      expect(screen.queryByText(copy.chooserTitle)).toBeNull(),
+    );
+    expect(
+      screen.getByRole('radio', { name: copy.spaceRecoveryTitle }),
+    ).toHaveProp('accessibilityState', { checked: true, disabled: false });
+    expect(screen.getByText(copy.spaceRecoveryBody)).toBeOnTheScreen();
+  });
+
+  it('shows "A BLOOM member" on posts and never "anonymous"', async () => {
+    const { client } = makeFakeClient({
+      respond: responder({ posts: [post({ author_id: 'other' })] }),
+    });
+    render(<CommunityFeedScreen client={client} />);
+    await chooseRecovery();
+    expect(
+      await screen.findByText(new RegExp(`^${copy.memberByline} · `)),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/anonymous/i)).toBeNull();
+  });
+
+  it('tells Pro members how visible they are before they write', async () => {
+    const { client } = makeFakeClient({ isPro: true, respond: responder({}) });
+    render(<CommunityFeedScreen client={client} />);
+    await chooseRecovery();
+    expect(screen.queryByLabelText(copy.composerLabel)).toBeNull();
+    await openComposer();
+    expect(screen.getByText(copy.composerPrivacy)).toBeOnTheScreen();
+  });
+
+  it('puts the Pro note after the posts, with a way to learn more', async () => {
+    const { client } = makeFakeClient({
+      respond: responder({ posts: [post({ body: 'First post' })] }),
+    });
+    render(<CommunityFeedScreen client={client} />);
+    await chooseRecovery();
+    await screen.findByText('First post');
+    const texts = screen
+      .getAllByText(/.+/)
+      .map((node) => String(node.props.children));
+    expect(texts.indexOf('First post')).toBeLessThan(
+      texts.indexOf(copy.proNoteTitle),
+    );
+    expect(
+      screen.getByRole('button', { name: subscriptionCopy.proCta }),
+    ).toBeOnTheScreen();
+  });
+
+  it('loads 20 posts, then more on request', async () => {
+    const many = Array.from({ length: 25 }, (_, i) =>
+      post({ id: `p${i}`, body: `Post number ${i}` }),
+    );
+    const { client, calls } = makeFakeClient({
+      respond: (call) => {
+        if (isFeedQuery(call)) {
+          const [from, to] = filterValue(call, 'range', '') as [number, number];
+          return { data: many.slice(from, to + 1) };
+        }
+        return responder({})(call);
+      },
+    });
+    render(<CommunityFeedScreen client={client} />);
+    await chooseRecovery();
+    expect(await screen.findByText('Post number 19')).toBeOnTheScreen();
+    expect(screen.queryByText('Post number 20')).toBeNull();
+
+    fireEvent.press(screen.getByRole('button', { name: copy.showMore }));
+    expect(await screen.findByText('Post number 24')).toBeOnTheScreen();
+    expect(filterValue(calls.filter(isFeedQuery).at(-1), 'range', '')).toEqual([
+      20, 40,
+    ]);
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: copy.showMore })).toBeNull(),
+    );
   });
 });

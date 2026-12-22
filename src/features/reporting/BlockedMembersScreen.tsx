@@ -6,16 +6,19 @@ import {
   Button,
   Caption,
   Card,
+  ConfirmPanel,
   EmptyState,
   ErrorState,
+  FieldError,
+  LoadingRegion,
   PageTitle,
   SectionTitle,
+  Skeleton,
 } from '@/components';
 import { reportingCopy as copy } from '@/content/reporting';
 import { spacing } from '@/design/tokens';
 import { getSupabaseClient, type AppSupabaseClient } from '@/lib/supabase';
 
-import { ConfirmPanel } from './ConfirmPanel';
 import { formatDate } from './format';
 import type { MyBlock } from './reportingService';
 import { useReportingStore } from './reportingStore';
@@ -75,9 +78,14 @@ export function BlockedMembersScreen({
       </View>
 
       {isLoading ? (
-        <Caption color="plum" accessibilityRole="progressbar">
-          {copy.loadingLabel}
-        </Caption>
+        <LoadingRegion label={copy.loadingLabel}>
+          {[0, 1].map((key) => (
+            <Card key={key}>
+              <Skeleton width="40%" height={18} />
+              <Skeleton width="60%" height={14} />
+            </Card>
+          ))}
+        </LoadingRegion>
       ) : null}
 
       {isLoadError ? (
@@ -150,7 +158,8 @@ function BlockedRow({
         </Caption>
         {confirming ? (
           <ConfirmPanel
-            message={copy.unblockConfirmBody}
+            title={copy.unblockConfirmTitle}
+            body={copy.unblockConfirmBody}
             confirmLabel={copy.unblockConfirm}
             cancelLabel={copy.unblockCancel}
             busy={busy}
@@ -165,11 +174,7 @@ function BlockedRow({
             onPress={onAsk}
           />
         )}
-        {failed ? (
-          <Caption color="terracotta" accessibilityLiveRegion="polite">
-            {copy.unblockErrorBody}
-          </Caption>
-        ) : null}
+        {failed ? <FieldError message={copy.unblockErrorBody} /> : null}
       </View>
     </Card>
   );

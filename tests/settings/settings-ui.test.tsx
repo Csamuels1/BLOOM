@@ -8,8 +8,10 @@ import {
 } from '@testing-library/react-native';
 import { Share } from 'react-native';
 
+import { onboardingCopy } from '@/content/onboarding';
 import { settingsCopy as copy } from '@/content/settings';
 import { useAuthStore } from '@/features/auth';
+import { useNotificationStore } from '@/features/notifications';
 import { useProfileStore, type Profile } from '@/features/profile';
 import { LegalPlaceholderScreen, SettingsScreen } from '@/features/settings';
 import * as service from '@/features/settings/settingsService';
@@ -69,6 +71,10 @@ beforeEach(() => {
   });
   useProfileStore.setState({ profile: null, status: 'idle' });
   useSubscriptionStore.getState().clear();
+  useNotificationStore.setState({
+    prefs: { enabled: false, time: { hour: 9, minute: 0 }, weekdays: [] },
+    hydrated: true,
+  });
   mocked.fetch.mockResolvedValue({ ok: true, value: profile() });
 });
 
@@ -79,9 +85,10 @@ describe('Settings hub — sections and navigation', () => {
     expect(screen.getByText(copy.planFree)).toBeOnTheScreen();
     for (const title of [
       copy.accountTitle,
+      copy.spaceTitle,
       copy.notificationsTitle,
       copy.privacyTitle,
-      copy.legalTitle,
+      copy.dataTitle,
       copy.helpTitle,
     ]) {
       expect(screen.getByText(title)).toBeOnTheScreen();
@@ -113,7 +120,6 @@ describe('Settings hub — sections and navigation', () => {
   });
 
   it.each([
-    [copy.notificationsLink, '/notifications'],
     [copy.planLink, '/paywall'],
     [copy.blockedLink, '/blocked'],
     [copy.reportsLink, '/my-reports'],
@@ -127,6 +133,67 @@ describe('Settings hub — sections and navigation', () => {
     fireEvent.press(screen.getByLabelText(label));
     expect(mockNavigate).toHaveBeenCalledWith(href);
   });
+
+  it('shows the reminder schedule on its row and opens reminder settings', async () => {
+    useNotificationStore.setState({
+      prefs: { enabled: true, time: { hour: 9, minute: 0 }, weekdays: [2, 4] },
+      hydrated: true,
+    });
+    renderSettings();
+    await screen.findByText(copy.cycleLabel);
+    expect(screen.getByText('Mon and Wed at 9:00 AM')).toBeOnTheScreen();
+    fireEvent.press(screen.getByText(copy.notificationsLink));
+    expect(mockNavigate).toHaveBeenCalledWith('/notifications');
+  });
+
+  it('has no "Back to home" button, and Sign out comes last', async () => {
+    renderSettings();
+    await screen.findByText(copy.cycleLabel);
+    expect(screen.queryByText('Back to home')).toBeNull();
+    const buttons = screen.getAllByRole('button');
+    expect(buttons[buttons.length - 1]).toHaveProp(
+      'accessibilityLabel',
+      copy.signOut,
+    );
+  });
+
+  it('invites set-up when it is not finished', async () => {
+    renderSettings();
+    await screen.findByText(copy.cycleLabel);
+    expect(screen.queryByText(copy.setupChoicesTitle)).toBeNull();
+    fireEvent.press(screen.getByText(copy.setupLink));
+    expect(mockNavigate).toHaveBeenCalledWith('/onboarding');
+  });
+
+  it('shows her current set-up choices once set-up is done', async () => {
+    mocked.fetch.mockResolvedValue({
+      ok: true,
+      value: profile({
+        onboarding_completed_at: '2026-12-01T00:00:00Z',
+        goal: 'maintenance',
+        unit_system: 'imperial',
+        country_code: 'NG',
+        dietary_preferences: ['halal'],
+        allergens: ['peanut', 'milk'],
+      }),
+    });
+    renderSettings();
+    expect(await screen.findByText(copy.setupChoicesTitle)).toBeOnTheScreen();
+    expect(
+      screen.getByText(onboardingCopy.goalMaintainTitle),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(onboardingCopy.unitImperial)).toBeOnTheScreen();
+    expect(screen.getByText(onboardingCopy.countryNigeria)).toBeOnTheScreen();
+    expect(screen.getByText(onboardingCopy.dietaryHalal)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        `${onboardingCopy.allergenPeanut}, ${onboardingCopy.allergenMilk}`,
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(copy.setupLink)).toBeNull();
+    fireEvent.press(screen.getByText(copy.setupChangeLink));
+    expect(mockNavigate).toHaveBeenCalledWith('/onboarding');
+  });
 });
 
 describe('Cycle preference — state matrix and server truth', () => {
@@ -135,11 +202,11 @@ describe('Cycle preference — state matrix and server truth', () => {
       deferred<Awaited<ReturnType<typeof service.fetchSettingsProfile>>>();
     mocked.fetch.mockReturnValue(slow.promise);
     renderSettings();
-    expect(screen.getByText(copy.loadingLabel)).toBeOnTheScreen();
+    expect(screen.getByLabelText(copy.loadingLabel)).toBeOnTheScreen();
     expect(screen.queryByText(copy.cycleLabel)).toBeNull();
 
     await act(async () => slow.resolve({ ok: true, value: profile() }));
-    expect(screen.queryByText(copy.loadingLabel)).toBeNull();
+    expect(screen.queryByLabelText(copy.loadingLabel)).toBeNull();
     expect(screen.getByText(copy.cycleLabel)).toBeOnTheScreen();
   });
 
@@ -159,8 +226,9 @@ describe('Cycle preference — state matrix and server truth', () => {
     mocked.fetch.mockResolvedValue({ ok: true, value: null });
     renderSettings();
     expect(
-      await screen.findByText(copy.preferencesEmptyTitle),
+      await screen.findByText(copy.preferencesEmptyBody),
     ).toBeOnTheScreen();
+    expect(screen.getByText(copy.setupLink)).toBeOnTheScreen();
   });
 
   it('success: reflects the server value even over a stale local profile', async () => {
@@ -174,8 +242,9 @@ describe('Cycle preference — state matrix and server truth', () => {
     });
     renderSettings();
     await waitFor(() =>
-      expect(screen.getByRole('checkbox')).toHaveProp('accessibilityState', {
+      expect(screen.getByRole('switch')).toHaveProp('accessibilityState', {
         checked: false,
+        disabled: false,
       }),
     );
   });
@@ -187,12 +256,13 @@ describe('Cycle preference — state matrix and server truth', () => {
       value: profile({ track_cycle: false }),
     });
     renderSettings();
-    fireEvent.press(await screen.findByRole('checkbox'));
+    fireEvent.press(await screen.findByRole('switch'));
 
     await screen.findByText(copy.cycleSaved);
     expect(mocked.save).toHaveBeenCalledWith(client, 'u1', true);
-    expect(screen.getByRole('checkbox')).toHaveProp('accessibilityState', {
+    expect(screen.getByRole('switch')).toHaveProp('accessibilityState', {
       checked: false,
+      disabled: false,
     });
     expect(useProfileStore.getState().profile?.track_cycle).toBe(false);
   });
@@ -201,30 +271,32 @@ describe('Cycle preference — state matrix and server truth', () => {
     const slow = deferred<Awaited<ReturnType<typeof service.saveTrackCycle>>>();
     mocked.save.mockReturnValue(slow.promise);
     renderSettings();
-    fireEvent.press(await screen.findByRole('checkbox'));
+    fireEvent.press(await screen.findByRole('switch'));
 
     expect(screen.getByText(copy.cycleSaving)).toBeOnTheScreen();
     // A second tap while in flight is ignored (no duplicate writes).
-    fireEvent.press(screen.getByRole('checkbox'));
+    fireEvent.press(screen.getByRole('switch'));
     expect(mocked.save).toHaveBeenCalledTimes(1);
 
     await act(async () =>
       slow.resolve({ ok: true, value: profile({ track_cycle: true }) }),
     );
     expect(screen.queryByText(copy.cycleSaving)).toBeNull();
-    expect(screen.getByRole('checkbox')).toHaveProp('accessibilityState', {
+    expect(screen.getByRole('switch')).toHaveProp('accessibilityState', {
       checked: true,
+      disabled: false,
     });
   });
 
   it('reverts and shows a retryable error when the save fails', async () => {
     mocked.save.mockResolvedValueOnce({ ok: false });
     renderSettings();
-    fireEvent.press(await screen.findByRole('checkbox'));
+    fireEvent.press(await screen.findByRole('switch'));
 
     expect(await screen.findByText(copy.cycleError)).toBeOnTheScreen();
-    expect(screen.getByRole('checkbox')).toHaveProp('accessibilityState', {
+    expect(screen.getByRole('switch')).toHaveProp('accessibilityState', {
       checked: false,
+      disabled: false,
     });
     expect(useProfileStore.getState().profile?.track_cycle).toBe(false);
 
@@ -251,14 +323,32 @@ describe('Export', () => {
     fireEvent.press(screen.getByText(copy.exportData));
     expect(screen.getByLabelText(copy.exportData)).toBeDisabled();
 
-    await act(async () => slow.resolve({ ok: true, value: { profile: {} } }));
+    await act(async () =>
+      slow.resolve({
+        ok: true,
+        value: {
+          weight_measurements: [{ measured_at: '2026-12-12', weight_kg: 68.4 }],
+        },
+      }),
+    );
     expect(screen.getByText(copy.exportReady)).toBeOnTheScreen();
+    // The privacy note is on screen before anything is shared.
+    expect(screen.getByText(copy.exportPrivacyNote)).toBeOnTheScreen();
+    expect(share).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByText(copy.exportShare));
     await waitFor(() => expect(share).toHaveBeenCalled());
-    expect(share.mock.calls[0]?.[0]).toMatchObject({
-      message: JSON.stringify({ profile: {} }, null, 2),
-    });
+    const shared = share.mock.calls[0]?.[0] as {
+      message: string;
+      title: string;
+    };
+    expect(shared.title).toBe(copy.exportFileTitle);
+    // Readable first: headings and a dated entry, not a wall of code.
+    expect(shared.message.startsWith(copy.exportFileTitle)).toBe(true);
+    expect(shared.message).toContain(copy.exportSectionWeights.toUpperCase());
+    expect(shared.message).toMatch(/12 December 2026: 68\.4 kg/);
+    // The full copy is still included at the end.
+    expect(shared.message).toContain('"weight_kg": 68.4');
   });
 
   it('shows a retryable error when the export fails', async () => {

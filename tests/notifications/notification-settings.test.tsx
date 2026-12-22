@@ -5,6 +5,7 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
+import { Linking } from 'react-native';
 
 import { notificationsCopy as copy } from '@/content/notifications';
 import { NotificationSettings } from '@/features/notifications/NotificationSettings';
@@ -91,7 +92,7 @@ describe('NotificationSettings', () => {
     expect(useNotificationStore.getState().prefs.enabled).toBe(false);
   });
 
-  it('offers a clear disable that cancels scheduled reminders', async () => {
+  it('turns reminders off from the switch and cancels scheduled reminders', async () => {
     useNotificationStore.setState({
       prefs: { ...DEFAULT_PREFS, enabled: true },
       permission: 'granted',
@@ -99,13 +100,68 @@ describe('NotificationSettings', () => {
     });
 
     render(<NotificationSettings />);
-    fireEvent.press(screen.getByRole('button', { name: copy.disableLabel }));
+    // The switch is the one off control; there is no second off button.
+    expect(
+      screen.queryByRole('button', { name: /turn reminders off/i }),
+    ).toBeNull();
+    fireEvent.press(screen.getByRole('switch', { name: copy.toggleLabel }));
 
     await waitFor(() => expect(cancelAll).toHaveBeenCalled());
     expect(useNotificationStore.getState().prefs.enabled).toBe(false);
     await waitFor(() =>
       expect(screen.getByText(copy.disabledConfirmation)).toBeOnTheScreen(),
     );
+  });
+
+  it('summarises the schedule and names the real times', () => {
+    useNotificationStore.setState({
+      prefs: {
+        enabled: true,
+        time: { hour: 9, minute: 0 },
+        weekdays: [2, 4, 6],
+      },
+      permission: 'granted',
+      hydrated: true,
+    });
+    render(<NotificationSettings />);
+    expect(screen.getByText('Mon, Wed and Fri at 9:00 AM')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('radio', { name: `${copy.timeMorning}, 9:00 AM` }),
+    ).toHaveProp('accessibilityState', { checked: true, disabled: false });
+    expect(
+      screen.getByRole('radio', { name: `${copy.timeEvening}, 7:00 PM` }),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('checkbox', { name: copy.dayMonday })).toHaveProp(
+      'accessibilityState',
+      { checked: true, disabled: false },
+    );
+  });
+
+  it('says plainly when no days are chosen', async () => {
+    useNotificationStore.setState({
+      prefs: { enabled: true, time: { hour: 9, minute: 0 }, weekdays: [2] },
+      permission: 'granted',
+      hydrated: true,
+    });
+    render(<NotificationSettings />);
+    expect(screen.queryByText(copy.noDaysNote)).toBeNull();
+    fireEvent.press(screen.getByRole('checkbox', { name: copy.dayMonday }));
+    expect(await screen.findByText(copy.noDaysNote)).toBeOnTheScreen();
+  });
+
+  it('offers the phone settings after permission was refused', async () => {
+    useNotificationStore.setState({
+      prefs: { ...DEFAULT_PREFS },
+      permission: 'denied',
+      hydrated: true,
+    });
+    const openSettings = jest
+      .spyOn(Linking, 'openSettings')
+      .mockRejectedValueOnce(new Error('unavailable'));
+    render(<NotificationSettings />);
+    fireEvent.press(screen.getByRole('button', { name: copy.openSettings }));
+    await waitFor(() => expect(openSettings).toHaveBeenCalled());
+    expect(await screen.findByText(copy.openSettingsError)).toBeOnTheScreen();
   });
 
   it('shows a gentle loading state until preferences hydrate', () => {

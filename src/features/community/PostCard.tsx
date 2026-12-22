@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Body, Button, Caption, Card, Pill } from '@/components';
+import { Body, Button, Caption, Card, ConfirmPanel, Pill } from '@/components';
 import { communityCopy as copy } from '@/content/community';
 import { colors, radii, spacing } from '@/design/tokens';
 
@@ -85,8 +85,10 @@ export function PostCard({
             alignItems: 'center',
           }}
         >
-          {isOwn ? <Caption color="terracotta">{copy.yourPost}</Caption> : null}
-          <Caption color="plum">{formatPostedAt(post.created_at)}</Caption>
+          {/* No name is ever shown; never "anonymous" either (COM-2). */}
+          <Caption color="plum">
+            {`${isOwn ? copy.yourPost : copy.memberByline} · ${formatPostedAt(post.created_at)}`}
+          </Caption>
         </View>
 
         {isOwn && isPending ? (
@@ -112,7 +114,7 @@ export function PostCard({
         {renderMedia ? renderMedia(post) : null}
 
         {isOwn && isApproved && receivedSupport ? (
-          <Caption color="sage">{copy.supportReceived}</Caption>
+          <Caption color="plum">{copy.supportReceived}</Caption>
         ) : null}
 
         {showSupport ? (
@@ -126,36 +128,15 @@ export function PostCard({
 
         {isOwn && onDelete ? (
           confirmingDelete ? (
-            <View
-              accessibilityLiveRegion="polite"
-              style={{
-                gap: spacing.sm,
-                backgroundColor: colors.ivory,
-                borderRadius: radii.card,
-                borderWidth: 1,
-                borderColor: colors.blush,
-                padding: spacing.md,
-              }}
-            >
-              <Body>{copy.deleteConfirmBody}</Body>
-              <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                <View style={{ flexGrow: 1 }}>
-                  <Button
-                    label={copy.deleteConfirm}
-                    variant="secondary"
-                    loading={deleting}
-                    onPress={() => void confirmDelete()}
-                  />
-                </View>
-                <View style={{ flexGrow: 1 }}>
-                  <Button
-                    label={copy.deleteCancel}
-                    variant="ghost"
-                    onPress={() => setConfirmingDelete(false)}
-                  />
-                </View>
-              </View>
-            </View>
+            <ConfirmPanel
+              title={copy.deleteConfirmTitle}
+              body={copy.deleteConfirmBody}
+              confirmLabel={copy.deleteConfirm}
+              cancelLabel={copy.deleteCancel}
+              busy={deleting}
+              onConfirm={() => void confirmDelete()}
+              onCancel={() => setConfirmingDelete(false)}
+            />
           ) : (
             <View style={{ alignSelf: 'flex-start' }}>
               <Button

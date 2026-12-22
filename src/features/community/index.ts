@@ -7,6 +7,8 @@ export {
   isCommunitySpace,
   listMySupport,
   listPosts,
+  POSTS_PAGE_SIZE,
+  type PostsPage,
   listReceivedSupport,
   removeSupport,
   validatePostBody,

@@ -1,52 +1,53 @@
-import { Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { Linking, View } from 'react-native';
 
 import {
   Body,
   Button,
   Caption,
   Card,
-  Pill,
+  FieldError,
+  LoadingRegion,
   PageTitle,
+  Pill,
   SectionTitle,
+  Skeleton,
+  Switch,
 } from '@/components';
 import { notificationsCopy as copy } from '@/content/notifications';
-import { colors, minTouchTarget, radii, spacing } from '@/design/tokens';
+import { spacing } from '@/design/tokens';
 
 import {
   ALL_WEEKDAYS,
   TIME_PRESETS,
+  formatTime,
   presetForTime,
   type TimePreset,
-  type Weekday,
 } from './notificationPrefs';
 import { useNotificationStore } from './notificationStore';
+import { WEEKDAY_LABELS, describeSchedule } from './scheduleSummary';
 
-/** Short weekday labels (Sunday-first), keyed by the schedule model's weekday. */
-const WEEKDAY_LABELS: Record<Weekday, string> = {
-  1: copy.daySunday,
-  2: copy.dayMonday,
-  3: copy.dayTuesday,
-  4: copy.dayWednesday,
-  5: copy.dayThursday,
-  6: copy.dayFriday,
-  7: copy.daySaturday,
-};
-
-const TIME_PRESET_LABELS: Record<TimePreset, string> = {
+const TIME_PRESET_NAMES: Record<TimePreset, string> = {
   morning: copy.timeMorning,
   midday: copy.timeMidday,
   evening: copy.timeEvening,
 };
 
+/** "Morning, 9:00 AM": the name and the actual time (REM-3). */
+function presetLabel(preset: TimePreset): string {
+  return `${TIME_PRESET_NAMES[preset]}, ${formatTime(TIME_PRESETS[preset])}`;
+}
+
 const TIME_PRESET_ORDER: TimePreset[] = ['morning', 'midday', 'evening'];
 
 /**
- * Privacy-preserving reminder settings (issue #36).
+ * Privacy-preserving reminder settings (issues #36, #184).
  *
  * The person opts in explicitly; permission is requested only at that moment
  * (contextual) via the store's `enable()`. The delivered text is always generic
  * and lock-screen-safe — this screen never schedules anything containing health
- * data. Disabling is clear and immediate. Denial is handled gently.
+ * data. The switch turns reminders off at once. Denial is handled gently, with
+ * a way to the phone's settings.
  */
 export interface NotificationSettingsProps {
   /** Testing seam; ignored at runtime (the store resolves its own helpers). */
@@ -61,17 +62,28 @@ export function NotificationSettings(_props: NotificationSettingsProps = {}) {
   const disable = useNotificationStore((state) => state.disable);
   const setTime = useNotificationStore((state) => state.setTime);
   const toggleWeekday = useNotificationStore((state) => state.toggleWeekday);
+  const [settingsFailed, setSettingsFailed] = useState(false);
 
   const enabled = prefs.enabled;
   const selectedPreset = presetForTime(prefs.time);
+  const noDays = enabled && prefs.weekdays.length === 0;
   // Denied is only worth surfacing after an opt-in attempt that was refused.
   const showDenied = permission === 'denied' && !enabled;
 
-  async function handleToggle() {
-    if (enabled) {
-      await disable();
-    } else {
+  async function handleToggle(next: boolean) {
+    if (next) {
       await enable();
+    } else {
+      await disable();
+    }
+  }
+
+  async function openPhoneSettings() {
+    setSettingsFailed(false);
+    try {
+      await Linking.openSettings();
+    } catch {
+      setSettingsFailed(true);
     }
   }
 
@@ -79,13 +91,12 @@ export function NotificationSettings(_props: NotificationSettingsProps = {}) {
     return (
       <View style={{ gap: spacing.xl }}>
         <PageTitle>{copy.title}</PageTitle>
-        <Caption
-          color="plum"
-          accessibilityLabel={copy.loadingLabel}
-          accessibilityRole="progressbar"
-        >
-          {copy.loadingLabel}
-        </Caption>
+        <LoadingRegion label={copy.loadingLabel}>
+          <Card>
+            <Skeleton width="50%" height={18} />
+            <Skeleton height={14} />
+          </Card>
+        </LoadingRegion>
       </View>
     );
   }
@@ -97,53 +108,19 @@ export function NotificationSettings(_props: NotificationSettingsProps = {}) {
         <Body>{copy.intro}</Body>
       </View>
 
-      {/* Primary opt-in. Toggling on requests permission contextually. */}
+      {/* Primary opt-in. Turning on requests permission contextually. */}
       <Card>
-        <View style={{ gap: spacing.md }}>
-          <Pressable
-            accessibilityRole="switch"
-            accessibilityLabel={copy.toggleLabel}
-            accessibilityState={{ checked: enabled }}
-            accessibilityHint={enabled ? copy.toggleHintOn : copy.toggleHintOff}
-            hitSlop={8}
-            onPress={() => void handleToggle()}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: spacing.md,
-              minHeight: minTouchTarget,
-            }}
-          >
-            <SectionTitle style={{ flex: 1 }}>{copy.toggleLabel}</SectionTitle>
-            <View
-              accessibilityElementsHidden
-              importantForAccessibility="no"
-              style={{
-                width: 52,
-                height: 30,
-                borderRadius: radii.pill,
-                padding: 3,
-                backgroundColor: enabled ? colors.terracotta : colors.mutedSage,
-                alignItems: enabled ? 'flex-end' : 'flex-start',
-                justifyContent: 'center',
-              }}
-            >
-              <View
-                style={{
-                  width: 24,
-                  height: 24,
-                  borderRadius: radii.pill,
-                  backgroundColor: colors.ivory,
-                }}
-              />
-            </View>
-          </Pressable>
-
-          <Caption color="plum" accessibilityLiveRegion="polite">
-            {enabled ? copy.toggleHintOn : copy.toggleHintOff}
-          </Caption>
-        </View>
+        <Switch
+          label={copy.toggleLabel}
+          caption={enabled ? copy.toggleHintOn : copy.toggleHintOff}
+          checked={enabled}
+          onChange={(next) => void handleToggle(next)}
+        />
+        {enabled && !noDays ? (
+          <Body accessibilityLiveRegion="polite">
+            {describeSchedule(prefs)}
+          </Body>
+        ) : null}
       </Card>
 
       {/* Privacy reassurance — reminders never reveal anything personal. */}
@@ -156,10 +133,19 @@ export function NotificationSettings(_props: NotificationSettingsProps = {}) {
 
       {/* Permission was refused: explain gently, never block the rest of the app. */}
       {showDenied ? (
-        <Card>
-          <View style={{ gap: spacing.xs }}>
+        <Card tone="plain">
+          <View style={{ gap: spacing.sm }}>
             <SectionTitle>{copy.deniedTitle}</SectionTitle>
             <Body>{copy.deniedBody}</Body>
+            <Button
+              label={copy.openSettings}
+              accessibilityHint={copy.openSettingsHint}
+              variant="secondary"
+              onPress={() => void openPhoneSettings()}
+            />
+            {settingsFailed ? (
+              <FieldError message={copy.openSettingsError} />
+            ) : null}
           </View>
         </Card>
       ) : null}
@@ -167,14 +153,13 @@ export function NotificationSettings(_props: NotificationSettingsProps = {}) {
       {/* Schedule configuration — only meaningful once reminders are on. */}
       {enabled ? (
         <View style={{ gap: spacing.lg }}>
-          <View style={{ gap: spacing.xs }}>
-            <SectionTitle>{copy.scheduleTitle}</SectionTitle>
-          </View>
+          <SectionTitle>{copy.scheduleTitle}</SectionTitle>
 
           <View style={{ gap: spacing.sm }}>
             <Caption color="plum">{copy.daysLabel}</Caption>
             <Caption color="plum">{copy.daysHint}</Caption>
             <View
+              accessibilityLabel={copy.daysLabel}
               style={{
                 flexDirection: 'row',
                 flexWrap: 'wrap',
@@ -184,18 +169,24 @@ export function NotificationSettings(_props: NotificationSettingsProps = {}) {
               {ALL_WEEKDAYS.map((weekday) => (
                 <Pill
                   key={weekday}
+                  role="checkbox"
                   label={WEEKDAY_LABELS[weekday]}
                   selected={prefs.weekdays.includes(weekday)}
                   onPress={() => void toggleWeekday(weekday)}
                 />
               ))}
             </View>
+            {noDays ? (
+              <Body accessibilityLiveRegion="polite">{copy.noDaysNote}</Body>
+            ) : null}
           </View>
 
           <View style={{ gap: spacing.sm }}>
             <Caption color="plum">{copy.timeLabel}</Caption>
             <Caption color="plum">{copy.timeHint}</Caption>
             <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel={copy.timeLabel}
               style={{
                 flexDirection: 'row',
                 flexWrap: 'wrap',
@@ -205,21 +196,14 @@ export function NotificationSettings(_props: NotificationSettingsProps = {}) {
               {TIME_PRESET_ORDER.map((preset) => (
                 <Pill
                   key={preset}
-                  label={TIME_PRESET_LABELS[preset]}
+                  role="radio"
+                  label={presetLabel(preset)}
                   selected={selectedPreset === preset}
                   onPress={() => void setTime({ ...TIME_PRESETS[preset] })}
                 />
               ))}
             </View>
           </View>
-
-          {/* A clear, explicit disable in addition to the toggle. */}
-          <Button
-            label={copy.disableLabel}
-            variant="secondary"
-            accessibilityHint={copy.disableHint}
-            onPress={() => void disable()}
-          />
         </View>
       ) : (
         <Caption color="plum" accessibilityLiveRegion="polite">

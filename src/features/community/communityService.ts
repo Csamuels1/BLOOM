@@ -75,27 +75,50 @@ export async function getViewerId(
   }
 }
 
+/** Posts load a page at a time, then a "Show more" button (never endless scroll). */
+export const POSTS_PAGE_SIZE = 20;
+
+/** One page of a space's feed. */
+export interface PostsPage {
+  posts: CommunityPost[];
+  /** True when older posts exist beyond this page. */
+  hasMore: boolean;
+}
+
 /**
- * The feed for one space, newest first. RLS already returns only APPROVED
- * posts plus the caller's own pending/removed posts, and hides blocked pairs;
- * we additionally exclude removed posts so the caller sees approved posts and
- * their own posts that are awaiting review.
+ * One page of the feed for one space, newest first. RLS already returns only
+ * APPROVED posts plus the caller's own pending/removed posts, and hides blocked
+ * pairs; we additionally exclude removed posts so the caller sees approved
+ * posts and their own posts that are awaiting review. One extra row is asked
+ * for, only to learn whether there is another page.
  */
 export async function listPosts(
   client: AppSupabaseClient,
   space: CommunitySpace,
-): Promise<CommunityResult<CommunityPost[]>> {
-  const { data, error } = await client
-    .from('community_posts')
-    .select('*')
-    .eq('space', space)
-    .in('status', ['approved', 'pending'])
-    .order('created_at', { ascending: false });
+  offset = 0,
+): Promise<CommunityResult<PostsPage>> {
+  try {
+    const { data, error } = await client
+      .from('community_posts')
+      .select('*')
+      .eq('space', space)
+      .in('status', ['approved', 'pending'])
+      .order('created_at', { ascending: false })
+      .range(offset, offset + POSTS_PAGE_SIZE);
 
-  if (error || !data) {
+    if (error || !data) {
+      return { ok: false, error: GENERIC_LOAD_ERROR };
+    }
+    return {
+      ok: true,
+      value: {
+        posts: data.slice(0, POSTS_PAGE_SIZE),
+        hasMore: data.length > POSTS_PAGE_SIZE,
+      },
+    };
+  } catch {
     return { ok: false, error: GENERIC_LOAD_ERROR };
   }
-  return { ok: true, value: data };
 }
 
 /**

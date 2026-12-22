@@ -45,15 +45,14 @@ describe('PostSafetyActions', () => {
         client={asClient({ auth })}
       />,
     );
-    expect(screen.queryByLabelText(copy.reportActionLabel)).toBeNull();
-    expect(screen.queryByLabelText(copy.blockActionLabel)).toBeNull();
+    expect(screen.queryByLabelText(copy.moreOptionsLabel)).toBeNull();
   });
 
   it('renders nothing while the viewer is unknown', () => {
     render(
       <PostSafetyActions postId="p1" authorId="them" currentUserId={null} />,
     );
-    expect(screen.queryByLabelText(copy.reportActionLabel)).toBeNull();
+    expect(screen.queryByLabelText(copy.moreOptionsLabel)).toBeNull();
   });
 
   it('shows Report and Block on someone else’s post and blocks calmly', async () => {
@@ -68,18 +67,43 @@ describe('PostSafetyActions', () => {
         client={asClient({ auth, from: () => ({ insert }) })}
       />,
     );
-    expect(screen.getByLabelText(copy.reportActionLabel)).toBeTruthy();
-    fireEvent.press(screen.getByLabelText(copy.blockActionLabel));
+    // One quiet button per post; the actions live in a sheet.
+    expect(screen.queryByText(copy.reportActionLabel)).toBeNull();
+    fireEvent.press(
+      screen.getByRole('button', { name: copy.moreOptionsLabel }),
+    );
+    expect(screen.getByText(copy.reportActionLabel)).toBeTruthy();
+    fireEvent.press(screen.getByText(copy.blockActionLabel));
+    expect(screen.getByText(copy.blockConfirmTitle)).toBeTruthy();
     expect(screen.getByText(copy.blockConfirmBody)).toBeTruthy();
     fireEvent.press(screen.getByText(copy.blockConfirm));
+    await waitFor(() => expect(onBlocked).toHaveBeenCalledWith('them'));
+    // The sheet closes; the host shows the "Blocked" note above the feed.
     await waitFor(() =>
-      expect(screen.getByText(copy.blockedDone)).toBeTruthy(),
+      expect(screen.queryByText(copy.blockConfirmBody)).toBeNull(),
     );
     expect(insert).toHaveBeenCalledWith({
       blocker_id: 'me',
       blocked_id: 'them',
     });
-    expect(onBlocked).toHaveBeenCalledWith('them');
+  });
+
+  it('opens the report form in the sheet and closes it again', () => {
+    render(
+      <PostSafetyActions
+        postId="p1"
+        authorId="them"
+        currentUserId="me"
+        client={asClient({ auth })}
+      />,
+    );
+    fireEvent.press(
+      screen.getByRole('button', { name: copy.moreOptionsLabel }),
+    );
+    fireEvent.press(screen.getByText(copy.reportActionLabel));
+    expect(screen.getByText(copy.reportIntro)).toBeTruthy();
+    fireEvent.press(screen.getByText(copy.closeOptions));
+    expect(screen.queryByText(copy.reportIntro)).toBeNull();
   });
 });
 

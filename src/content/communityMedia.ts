@@ -35,6 +35,11 @@ export const communityMediaCopy = {
   uploadError:
     'We could not add that image just now. Your post is safe, and you can try again.',
   deleteError: 'We could not remove that image. It is still attached.',
+  // The post saved but its image did not (#184, COM-4): retry for that post.
+  uploadErrorPosted:
+    'Your post is saved, but the image did not upload. You can try again or leave the post without it.',
+  retryImage: 'Try adding the image again',
+  leaveWithoutImage: 'Leave it without the image',
 
   // Display (post card).
   imageAlt: 'An image shared with this post',

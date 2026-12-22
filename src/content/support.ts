@@ -27,17 +27,35 @@ export const supportCopy = {
   categoryDietitian: 'Dietitian',
   categoryPostpartum: 'Postpartum support',
   categoryGeneral: 'General support',
-  visitAction: 'Visit',
+  // The call button reads "Call {name}"; the name is the reviewed resource's.
   callAction: 'Call',
+  crisisSectionTitle: 'Help in a crisis',
+  otherSectionTitle: 'More support',
+  phoneLabel: 'Phone',
+  websiteLabel: 'Website',
+  callButtonHint: 'Opens your phone app with this number ready to dial.',
+  websiteButton: 'Open website',
+  websiteButtonHint: 'Opens this website in your browser.',
+  // Never say a call happened: we only know whether the phone app opened.
+  callOpenError:
+    'We could not open the phone app. You can dial the number above.',
+  websiteOpenError:
+    'We could not open the website. You can type the address above into your browser.',
+  loadingLabel: 'Loading support contacts',
 
   emptyTitle: 'More resources are on the way',
   emptyBody:
-    'We’re still adding reviewed resources for your region. The ways to reach out above are always here in the meantime.',
+    'We’re still adding reviewed resources for your region. The ways to reach out on this page are always here in the meantime.',
 
   loadErrorTitle: 'We could not load resources',
   loadErrorBody:
-    'The ways to reach out above still work. You can try loading the rest again.',
+    'The ways to reach out on this page still work. You can try loading the rest again.',
   retry: 'Try again',
+  // Shown when the list on screen is the copy saved on this phone.
+  savedListTitle: 'Showing the list saved on this phone',
+  savedListBody:
+    'We could not check for updates just now, so these are the contacts from your last visit.',
+  savedListPrefix: 'Saved',
 
   // Gentle check-in (surfaces a #48 signal non-diagnostically).
   checkInCta: 'Find support',

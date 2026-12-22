@@ -1,29 +1,34 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Share, View } from 'react-native';
+import { router, type Href } from 'expo-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { View } from 'react-native';
 
 import {
   Body,
   Button,
   Caption,
   Card,
-  Checkbox,
-  EmptyState,
   ErrorState,
+  FieldError,
+  ListRow,
+  LoadingRegion,
   PageTitle,
   SafetyNotice,
   SectionTitle,
   Skeleton,
+  Switch,
 } from '@/components';
 import { settingsCopy as copy } from '@/content/settings';
 import { spacing } from '@/design/tokens';
 import { useAuthStore } from '@/features/auth';
-import { useProfileStore } from '@/features/profile';
+import {
+  describeSchedule,
+  useNotificationStore,
+} from '@/features/notifications';
+import { hasCompletedOnboarding, useProfileStore } from '@/features/profile';
 import { useSubscriptionStore, useTier } from '@/features/subscription';
 import { getSupabaseClient, type AppSupabaseClient } from '@/lib/supabase';
-import type { Json } from '@/types/database';
 
-import { SettingsLink } from './SettingsLink';
+import { exportFileName, formatExportForReading } from './exportFormat';
 import {
   fetchSettingsProfile,
   requestDeletion,
@@ -31,6 +36,8 @@ import {
   requestSignOut,
   saveTrackCycle,
 } from './settingsService';
+import { describeSetupChoices } from './setupChoices';
+import { shareExport } from './shareExport';
 
 export interface SettingsScreenProps {
   /** Injectable for tests; defaults to the app's Supabase client at call time. */
@@ -38,9 +45,13 @@ export interface SettingsScreenProps {
 }
 
 type ClientResolver = () => AppSupabaseClient;
+type LoadState = 'loading' | 'loaded' | 'error';
+
+const go = (href: Href) => () => router.navigate(href);
 
 /**
- * Settings hub (issue #52): account, notifications, privacy, legal, and help.
+ * Settings hub (issues #52, #184): grouped rows for her space, reminders,
+ * privacy, her data, and help, with Sign out last.
  *
  * Resilience rules applied throughout:
  * - every section that reads data has explicit loading / empty / error states;
@@ -51,6 +62,7 @@ type ClientResolver = () => AppSupabaseClient;
  */
 export function SettingsScreen({ client }: SettingsScreenProps) {
   const resolveClient: ClientResolver = () => client ?? getSupabaseClient();
+  const profileLoad = useServerProfile(resolveClient);
 
   return (
     <View style={{ gap: spacing.xxl }}>
@@ -61,40 +73,50 @@ export function SettingsScreen({ client }: SettingsScreenProps) {
 
       <AccountSection resolveClient={resolveClient} />
 
-      <Section title={copy.notificationsTitle}>
-        <Body>{copy.notificationsBody}</Body>
-        <SettingsLink label={copy.notificationsLink} href="/notifications" />
+      <Section title={copy.spaceTitle}>
+        <SetupChoices {...profileLoad} />
+        <CyclePreference resolveClient={resolveClient} {...profileLoad} />
       </Section>
 
-      <PrivacySection resolveClient={resolveClient} />
+      <RemindersSection />
 
-      <Section title={copy.legalTitle}>
-        <SettingsLink label={copy.privacyPolicyLink} href="/privacy-policy" />
-        <SettingsLink label={copy.termsLink} href="/terms" />
-        <SettingsLink label={copy.photoCreditsLink} href="/photo-credits" />
+      <Section title={copy.privacyTitle}>
+        <Body>{copy.privacyBody}</Body>
+        <RowGroup>
+          <ListRow label={copy.blockedLink} onPress={go('/blocked')} divider />
+          <ListRow label={copy.reportsLink} onPress={go('/my-reports')} />
+        </RowGroup>
+      </Section>
+
+      <Section title={copy.dataTitle}>
+        <Body>{copy.dataBody}</Body>
+        <ExportControl resolveClient={resolveClient} />
+        <DeleteControl resolveClient={resolveClient} />
       </Section>
 
       <Section title={copy.helpTitle}>
         <Body>{copy.helpBody}</Body>
-        <SettingsLink label={copy.supportLink} href="/support" />
+        <RowGroup>
+          <ListRow label={copy.supportLink} onPress={go('/support')} divider />
+          <ListRow
+            label={copy.privacyPolicyLink}
+            onPress={go('/privacy-policy')}
+            divider
+          />
+          <ListRow label={copy.termsLink} onPress={go('/terms')} divider />
+          <ListRow
+            label={copy.photoCreditsLink}
+            onPress={go('/photo-credits')}
+          />
+        </RowGroup>
       </Section>
 
-      <Button
-        label={copy.backHome}
-        variant="ghost"
-        onPress={() => router.navigate('/')}
-      />
+      <SignOut resolveClient={resolveClient} />
     </View>
   );
 }
 
-function Section({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={{ gap: spacing.md }}>
       <SectionTitle accessibilityRole="header">{title}</SectionTitle>
@@ -103,121 +125,28 @@ function Section({
   );
 }
 
-function ErrorText({ children }: { children: string }) {
+/** Rows grouped in one outlined card, divided by thin lines. */
+function RowGroup({ children }: { children: ReactNode }) {
   return (
-    <Caption color="terracotta" accessibilityLiveRegion="polite" role="alert">
+    <Card tone="plain" style={{ paddingVertical: spacing.xs, gap: 0 }}>
       {children}
-    </Caption>
+    </Card>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Account
+// The server's copy of her profile, read fresh on open
 // ---------------------------------------------------------------------------
 
-function AccountSection({ resolveClient }: { resolveClient: ClientResolver }) {
-  const email = useAuthStore((state) => state.session?.user.email);
-  const userId = useAuthStore((state) => state.session?.user.id);
-  const tier = useTier();
-  const planStatus = useSubscriptionStore((state) => state.status);
-  const loadPlan = useSubscriptionStore((state) => state.load);
-
-  const [signingOut, setSigningOut] = useState(false);
-  const [signOutFailed, setSignOutFailed] = useState(false);
-
-  const onSignOut = async () => {
-    setSigningOut(true);
-    setSignOutFailed(false);
-    const result = await requestSignOut(resolveClient());
-    // On success the auth guard leaves this screen; only failure needs UI.
-    setSigningOut(false);
-    if (!result.ok) setSignOutFailed(true);
-  };
-
-  const retryPlan = () => {
-    if (!userId) return;
-    void loadPlan(resolveClient(), userId).catch(() => undefined);
-  };
-
-  // The tier falls back to Free when unverified; say so instead of guessing.
-  const planChecking = planStatus === 'loading' && tier === 'free';
-  const planFailed = planStatus === 'error' && tier === 'free';
-
-  return (
-    <Section title={copy.accountTitle}>
-      <Card style={{ gap: spacing.sm }}>
-        <View style={{ gap: spacing.xs }}>
-          <Caption>{copy.emailLabel}</Caption>
-          <Body selectable>{email ?? copy.emailUnavailable}</Body>
-        </View>
-        <View style={{ gap: spacing.xs }}>
-          <Caption>{copy.planLabel}</Caption>
-          {planChecking ? (
-            <Body accessibilityRole="progressbar">{copy.planChecking}</Body>
-          ) : (
-            <Body>{tier === 'pro' ? copy.planPro : copy.planFree}</Body>
-          )}
-          {planFailed ? (
-            <View style={{ gap: spacing.xs }}>
-              <ErrorText>{copy.planError}</ErrorText>
-              <Button
-                label={copy.retry}
-                variant="ghost"
-                onPress={retryPlan}
-                disabled={!userId}
-              />
-            </View>
-          ) : null}
-        </View>
-      </Card>
-      <SettingsLink label={copy.planLink} href="/paywall" />
-      <SettingsLink label={copy.setupLink} href="/onboarding" />
-      <Button
-        label={copy.signOut}
-        accessibilityLabel={signingOut ? copy.signingOut : copy.signOut}
-        variant="secondary"
-        onPress={() => void onSignOut()}
-        loading={signingOut}
-        disabled={signingOut}
-      />
-      {signOutFailed ? <ErrorText>{copy.signOutError}</ErrorText> : null}
-    </Section>
-  );
+interface ProfileLoad {
+  loadState: LoadState;
+  retryLoad: () => void;
 }
 
-// ---------------------------------------------------------------------------
-// Privacy
-// ---------------------------------------------------------------------------
-
-function PrivacySection({ resolveClient }: { resolveClient: ClientResolver }) {
-  return (
-    <Section title={copy.privacyTitle}>
-      <Body>{copy.privacyBody}</Body>
-      <CyclePreference resolveClient={resolveClient} />
-      <SettingsLink label={copy.blockedLink} href="/blocked" />
-      <SettingsLink label={copy.reportsLink} href="/my-reports" />
-      <ExportControl resolveClient={resolveClient} />
-      <DeleteControl resolveClient={resolveClient} />
-    </Section>
-  );
-}
-
-type LoadState = 'loading' | 'loaded' | 'error';
-
-function CyclePreference({ resolveClient }: { resolveClient: ClientResolver }) {
-  const userId = useAuthStore((state) => state.session?.user.id);
-  const profile = useProfileStore((state) => state.profile);
+function useServerProfile(resolveClient: ClientResolver): ProfileLoad {
   const setProfile = useProfileStore((state) => state.setProfile);
-
   const [loadState, setLoadState] = useState<LoadState>('loading');
-  const [loadAttempt, setLoadAttempt] = useState(0);
-  // The value being saved (shown while in flight), then cleared so the toggle
-  // reads the server's stored value from the profile store.
-  const [pending, setPending] = useState<boolean | null>(null);
-  const [saveState, setSaveState] = useState<'idle' | 'saved' | 'error'>(
-    'idle',
-  );
-  const [lastAttempt, setLastAttempt] = useState<boolean | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   // Always re-read from the server on open so the screen reflects server truth.
   useEffect(() => {
@@ -236,7 +165,130 @@ function CyclePreference({ resolveClient }: { resolveClient: ClientResolver }) {
     };
     // Reload only on mount and explicit retry.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadAttempt]);
+  }, [attempt]);
+
+  return {
+    loadState,
+    retryLoad: () => {
+      setLoadState('loading');
+      setAttempt((n) => n + 1);
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Account
+// ---------------------------------------------------------------------------
+
+function AccountSection({ resolveClient }: { resolveClient: ClientResolver }) {
+  const email = useAuthStore((state) => state.session?.user.email);
+  const userId = useAuthStore((state) => state.session?.user.id);
+  const tier = useTier();
+  const planStatus = useSubscriptionStore((state) => state.status);
+  const loadPlan = useSubscriptionStore((state) => state.load);
+
+  const retryPlan = () => {
+    if (!userId) return;
+    void loadPlan(resolveClient(), userId).catch(() => undefined);
+  };
+
+  // The tier falls back to Free when unverified; say so instead of guessing.
+  const planChecking = planStatus === 'loading' && tier === 'free';
+  const planFailed = planStatus === 'error' && tier === 'free';
+
+  return (
+    <Section title={copy.accountTitle}>
+      <Card tone="plain" style={{ gap: spacing.md }}>
+        <View style={{ gap: spacing.xs }}>
+          <Caption>{copy.emailLabel}</Caption>
+          <Body selectable>{email ?? copy.emailUnavailable}</Body>
+        </View>
+        <View style={{ gap: spacing.xs }}>
+          <Caption>{copy.planLabel}</Caption>
+          {planChecking ? (
+            <Body accessibilityRole="progressbar">{copy.planChecking}</Body>
+          ) : (
+            <Body>{tier === 'pro' ? copy.planPro : copy.planFree}</Body>
+          )}
+          {planFailed ? (
+            <View style={{ gap: spacing.xs }}>
+              <FieldError message={copy.planError} />
+              <Button
+                label={copy.retry}
+                variant="ghost"
+                onPress={retryPlan}
+                disabled={!userId}
+              />
+            </View>
+          ) : null}
+        </View>
+        <ListRow label={copy.planLink} onPress={go('/paywall')} />
+      </Card>
+    </Section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Your space
+// ---------------------------------------------------------------------------
+
+function SetupChoices({ loadState }: ProfileLoad) {
+  const profile = useProfileStore((state) => state.profile);
+
+  // The cycle card below shows the load state and retry; this one waits.
+  if (loadState === 'loading') return null;
+
+  if (loadState === 'error' || !profile || !hasCompletedOnboarding(profile)) {
+    return (
+      <RowGroup>
+        <ListRow
+          label={copy.setupLink}
+          caption={copy.setupLinkCaption}
+          onPress={go('/onboarding')}
+        />
+      </RowGroup>
+    );
+  }
+
+  return (
+    <Card tone="plain" style={{ gap: spacing.md }}>
+      <SectionTitle>{copy.setupChoicesTitle}</SectionTitle>
+      {describeSetupChoices(profile).map((choice) => (
+        <View
+          key={choice.label}
+          accessible
+          accessibilityLabel={`${choice.label}: ${choice.value}`}
+          style={{ gap: spacing.xs }}
+        >
+          <Caption>{choice.label}</Caption>
+          <Body>{choice.value}</Body>
+        </View>
+      ))}
+      <ListRow
+        label={copy.setupChangeLink}
+        caption={copy.setupChangeCaption}
+        onPress={go('/onboarding')}
+      />
+    </Card>
+  );
+}
+
+function CyclePreference({
+  resolveClient,
+  loadState,
+  retryLoad,
+}: { resolveClient: ClientResolver } & ProfileLoad) {
+  const userId = useAuthStore((state) => state.session?.user.id);
+  const profile = useProfileStore((state) => state.profile);
+  const setProfile = useProfileStore((state) => state.setProfile);
+
+  // The value being saved (shown while in flight), then cleared so the switch
+  // reads the server's stored value from the profile store.
+  const [pending, setPending] = useState<boolean | null>(null);
+  const [saveState, setSaveState] = useState<'idle' | 'saved' | 'error'>(
+    'idle',
+  );
+  const [lastAttempt, setLastAttempt] = useState<boolean | null>(null);
 
   const save = async (next: boolean) => {
     if (!userId || pending !== null) return;
@@ -248,61 +300,48 @@ function CyclePreference({ resolveClient }: { resolveClient: ClientResolver }) {
       setProfile(result.value);
       setSaveState('saved');
     } else {
-      // Revert: the toggle falls back to the last server-confirmed value.
+      // Revert: the switch falls back to the last server-confirmed value.
       setSaveState('error');
     }
     setPending(null);
   };
 
-  let body: React.ReactNode;
+  let body: ReactNode;
   if (loadState === 'loading') {
     body = (
-      <View style={{ gap: spacing.sm }}>
-        <Caption accessibilityRole="progressbar">{copy.loadingLabel}</Caption>
+      <LoadingRegion label={copy.loadingLabel}>
         <Skeleton height={20} width="60%" />
         <Skeleton height={14} />
-      </View>
+      </LoadingRegion>
     );
   } else if (loadState === 'error') {
     body = (
       <ErrorState
         message={copy.preferencesLoadError}
         retryLabel={copy.retry}
-        onRetry={() => {
-          setLoadState('loading');
-          setLoadAttempt((n) => n + 1);
-        }}
+        onRetry={retryLoad}
       />
     );
   } else if (!profile) {
-    body = (
-      <EmptyState
-        title={copy.preferencesEmptyTitle}
-        body={copy.preferencesEmptyBody}
-        actionLabel={copy.preferencesEmptyAction}
-        onAction={() => router.navigate('/onboarding')}
-      />
-    );
+    body = <Body>{copy.preferencesEmptyBody}</Body>;
   } else {
     body = (
       <View style={{ gap: spacing.xs }}>
-        <Checkbox
+        <Switch
           label={copy.cycleLabel}
+          caption={copy.cycleBody}
           checked={pending ?? profile.track_cycle}
           onChange={(next) => void save(next)}
         />
-        <Caption>{copy.cycleBody}</Caption>
         {pending !== null ? (
           <Caption accessibilityLiveRegion="polite">{copy.cycleSaving}</Caption>
         ) : null}
         {pending === null && saveState === 'saved' ? (
-          <Caption color="sage" accessibilityLiveRegion="polite">
-            {copy.cycleSaved}
-          </Caption>
+          <Caption accessibilityLiveRegion="polite">{copy.cycleSaved}</Caption>
         ) : null}
         {pending === null && saveState === 'error' ? (
           <View style={{ gap: spacing.xs }}>
-            <ErrorText>{copy.cycleError}</ErrorText>
+            <FieldError message={copy.cycleError} />
             {lastAttempt !== null ? (
               <Button
                 label={copy.retry}
@@ -324,11 +363,37 @@ function CyclePreference({ resolveClient }: { resolveClient: ClientResolver }) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Reminders
+// ---------------------------------------------------------------------------
+
+function RemindersSection() {
+  const prefs = useNotificationStore((state) => state.prefs);
+  const hydrated = useNotificationStore((state) => state.hydrated);
+
+  return (
+    <Section title={copy.notificationsTitle}>
+      <Body>{copy.notificationsBody}</Body>
+      <RowGroup>
+        <ListRow
+          label={copy.notificationsLink}
+          caption={hydrated ? describeSchedule(prefs) : undefined}
+          onPress={go('/notifications')}
+        />
+      </RowGroup>
+    </Section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Your data
+// ---------------------------------------------------------------------------
+
 function ExportControl({ resolveClient }: { resolveClient: ClientResolver }) {
   const [state, setState] = useState<'idle' | 'working' | 'ready' | 'error'>(
     'idle',
   );
-  const [data, setData] = useState<Json | null>(null);
+  const [readable, setReadable] = useState<string | null>(null);
   const [shareFailed, setShareFailed] = useState(false);
 
   const onExport = async () => {
@@ -336,7 +401,7 @@ function ExportControl({ resolveClient }: { resolveClient: ClientResolver }) {
     setShareFailed(false);
     const result = await requestExport(resolveClient());
     if (result.ok) {
-      setData(result.value);
+      setReadable(formatExportForReading(result.value));
       setState('ready');
     } else {
       setState('error');
@@ -344,17 +409,11 @@ function ExportControl({ resolveClient }: { resolveClient: ClientResolver }) {
   };
 
   const onShare = async () => {
-    if (data === null) return;
+    if (readable === null) return;
     setShareFailed(false);
-    try {
-      // The person chooses where the copy goes (files, mail, etc.).
-      await Share.share({
-        title: copy.exportData,
-        message: JSON.stringify(data, null, 2),
-      });
-    } catch {
-      setShareFailed(true);
-    }
+    // The person chooses where the copy goes (files, notes, mail, etc.).
+    const opened = await shareExport(readable, exportFileName());
+    if (!opened) setShareFailed(true);
   };
 
   return (
@@ -367,21 +426,21 @@ function ExportControl({ resolveClient }: { resolveClient: ClientResolver }) {
         disabled={state === 'working'}
       />
       {state === 'ready' ? (
-        <View style={{ gap: spacing.sm }}>
-          <Caption color="sage" accessibilityLiveRegion="polite">
-            {copy.exportReady}
-          </Caption>
+        <Card tone="plain" style={{ gap: spacing.sm }}>
+          <Body accessibilityLiveRegion="polite">{copy.exportReady}</Body>
+          {/* The privacy note comes before the share button, never after. */}
+          <Body>{copy.exportPrivacyNote}</Body>
           <Button
             label={copy.exportShare}
-            variant="ghost"
+            variant="secondary"
             onPress={() => void onShare()}
           />
-          {shareFailed ? <ErrorText>{copy.exportShareError}</ErrorText> : null}
-        </View>
+          {shareFailed ? <FieldError message={copy.exportShareError} /> : null}
+        </Card>
       ) : null}
       {state === 'error' ? (
         <View style={{ gap: spacing.xs }}>
-          <ErrorText>{copy.exportError}</ErrorText>
+          <FieldError message={copy.exportError} />
           <Button
             label={copy.retry}
             variant="ghost"
@@ -441,7 +500,7 @@ function DeleteControl({ resolveClient }: { resolveClient: ClientResolver }) {
         title={copy.deleteConfirmTitle}
         message={copy.deleteConfirmBody}
       />
-      {state === 'error' ? <ErrorText>{copy.deleteError}</ErrorText> : null}
+      {state === 'error' ? <FieldError message={copy.deleteError} /> : null}
       <Button
         label={copy.deleteConfirm}
         onPress={() => void onConfirm()}
@@ -457,6 +516,38 @@ function DeleteControl({ resolveClient }: { resolveClient: ClientResolver }) {
         }}
         disabled={deleting}
       />
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sign out (always last)
+// ---------------------------------------------------------------------------
+
+function SignOut({ resolveClient }: { resolveClient: ClientResolver }) {
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
+
+  const onSignOut = async () => {
+    setSigningOut(true);
+    setSignOutFailed(false);
+    const result = await requestSignOut(resolveClient());
+    // On success the auth guard leaves this screen; only failure needs UI.
+    setSigningOut(false);
+    if (!result.ok) setSignOutFailed(true);
+  };
+
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <Button
+        label={copy.signOut}
+        accessibilityLabel={signingOut ? copy.signingOut : copy.signOut}
+        variant="secondary"
+        onPress={() => void onSignOut()}
+        loading={signingOut}
+        disabled={signingOut}
+      />
+      {signOutFailed ? <FieldError message={copy.signOutError} /> : null}
     </View>
   );
 }
