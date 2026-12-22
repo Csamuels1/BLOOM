@@ -2,10 +2,11 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { todayCopy as copy } from '@/content/today';
 import { colors } from '@/design/tokens';
-import { MealCard } from '@/features/today/MealCard';
+import { MealCard, mealAccessibilityLabel } from '@/features/today/MealCard';
 import {
   FALLBACK_MEAL_SLOT_STYLE,
   MEAL_SLOTS,
+  mealSlotLabel,
   mealSlotStyle,
   resolveMealSlot,
 } from '@/features/today/mealSlotStyle';
@@ -31,6 +32,8 @@ const meal: MockMeal = {
 };
 
 const hidden = { includeHiddenElements: true } as const;
+
+const label = mealAccessibilityLabel(meal, mealSlotLabel('lunch'));
 
 describe('mealSlotStyle', () => {
   it('gives each slot its own brand accent and motif', () => {
@@ -132,11 +135,11 @@ describe('MealCard slot identity', () => {
     }
   });
 
-  it('keeps the label, hint, expanded state, secondary calories and log action', () => {
+  it('keeps the hint, expanded state, secondary calories and an optional log action', () => {
     const onLog = jest.fn();
     render(<MealCard meal={meal} slot="lunch" onLog={onLog} />);
 
-    const card = screen.getByRole('button', { name: meal.name });
+    const card = screen.getByRole('button', { name: label });
     expect(card.props.accessibilityHint).toBe(copy.mealExpandHint);
     expect(card).toHaveProp('accessibilityState', { expanded: false });
     expect(
@@ -147,7 +150,7 @@ describe('MealCard slot identity', () => {
     expect(screen.queryByText(meal.ingredients)).toBeNull();
 
     fireEvent.press(card);
-    expect(screen.getByRole('button', { name: meal.name })).toHaveProp(
+    expect(screen.getByRole('button', { name: label })).toHaveProp(
       'accessibilityState',
       { expanded: true },
     );
@@ -155,5 +158,64 @@ describe('MealCard slot identity', () => {
 
     fireEvent.press(screen.getByRole('button', { name: copy.mealLog }));
     expect(onLog).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no meal-note button when no action is passed (TOD-5)', () => {
+    render(<MealCard meal={meal} slot="lunch" />);
+    fireEvent.press(screen.getByRole('button', { name: label }));
+    expect(screen.getByText(meal.ingredients)).toBeOnTheScreen();
+    expect(screen.queryByText(copy.mealLog)).toBeNull();
+  });
+});
+
+describe('MealCard words (TOD-8)', () => {
+  it('says the slot in a plum caption above the name', () => {
+    render(<MealCard meal={meal} slot="lunch" />);
+    expect(screen.getByText(copy.mealSlotLunch)).toHaveStyle({
+      color: colors.plum,
+    });
+  });
+
+  it('reads slot, dish, tags, then approximate calories', () => {
+    expect(label).toBe(
+      'Lunch. Warm lentil soup. Comforting. Approx. 300 to 400 kcal.',
+    );
+    expect(
+      mealAccessibilityLabel({ ...meal, tags: [] }, mealSlotLabel('brunch')),
+    ).toBe('Warm lentil soup. Approx. 300 to 400 kcal.');
+  });
+
+  it('keeps tags and calories in plum, never an accent', () => {
+    render(<MealCard meal={meal} slot="lunch" />);
+    expect(screen.getByText('Comforting')).toHaveStyle({ color: colors.plum });
+    expect(
+      screen.getByText(
+        `${copy.mealCaloriesLabel} ${meal.calories.min}–${meal.calories.max} ${copy.mealCaloriesUnit}`,
+      ),
+    ).toHaveStyle({ color: colors.plum });
+  });
+});
+
+describe('MealCard compact (TOD-1)', () => {
+  it('is a row with a 72dp square that opens to the full card', () => {
+    render(<MealCard meal={meal} slot="lunch" variant="compact" />);
+    const row = screen.getByRole('button', { name: label });
+    expect(row.props.accessibilityHint).toBe(copy.mealCompactHint);
+    expect(screen.queryByText('Comforting')).toBeNull();
+
+    fireEvent.press(row);
+    expect(screen.getByText(meal.ingredients)).toBeOnTheScreen();
+    expect(screen.getByText('Comforting')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: label })).toHaveProp(
+      'accessibilityState',
+      { expanded: true },
+    );
+  });
+
+  it('uses the photo as a 72dp thumbnail when there is one', () => {
+    const withPhoto = mockMealsForRegion('general')[0] as MockMeal;
+    render(<MealCard meal={withPhoto} variant="compact" />);
+    expect(screen.getByTestId('meal-thumb', hidden)).toBeTruthy();
+    expect(screen.queryByTestId('meal-photo', hidden)).toBeNull();
   });
 });

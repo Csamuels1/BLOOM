@@ -2,6 +2,10 @@
 // (issue #35). Covered by the prohibited-language test (tests/copy.test.ts) once
 // the supervisor wires `postpartumCopy` in there.
 //
+// #181 note: the feeding kcal figures this card shows are still unreviewed
+// drafts with no environment gate (unlike draft meals). That needs an owner
+// decision before production; they are deliberately left unchanged here.
+//
 // Voice and SAFETY (AGENTS.md): BLOOM serves postpartum women first and protects
 // emotional safety above all. This content NEVER diagnoses, NEVER pressures a pace
 // of recovery or weight change, and NEVER implies a "should". Loss, gain, and
@@ -16,6 +20,10 @@ export const postpartumCopy = {
   cardHeading: 'Where you are right now',
   cardLabel: 'A gentle note for this season',
   adjustmentsHeading: 'A little extra, if feeding is part of your day',
+  // The card opens on its first sentence; the rest is one tap away (#181,
+  // TOD-7), so the same long text is not repeated in full every day.
+  readMore: 'Read more',
+  readLess: 'Show less',
 
   // Stage narratives — supportive, optional, non-diagnostic, no pace, no numbers.
   // Keyed by stage; the pure context logic picks one and never invents a target.

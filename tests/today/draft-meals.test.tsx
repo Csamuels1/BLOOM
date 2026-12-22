@@ -18,6 +18,13 @@ import {
 } from '@/features/today/draftMeals';
 import { mockMealsForRegion } from '@/features/today/mockMeals';
 
+/** A meal card's accessible name now starts with its slot (TOD-8). */
+function named(dish: string): RegExp {
+  return new RegExp(
+    `(^|\\. )${dish.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.`,
+  );
+}
+
 jest.mock('@/design/useReducedMotion', () => ({
   useReducedMotion: () => false,
 }));
@@ -106,7 +113,9 @@ describe('production gate (#159)', () => {
     );
     expect(screen.queryByText(copy.draftMealsLabel)).toBeNull();
     for (const meal of mockMealsForRegion('nigeria')) {
-      expect(screen.getByRole('button', { name: meal.name })).toBeOnTheScreen();
+      expect(
+        screen.getByRole('button', { name: named(meal.name) }),
+      ).toBeOnTheScreen();
     }
     for (const meal of DRAFT_CATALOG) {
       expect(screen.queryByText(meal.name)).toBeNull();
@@ -327,7 +336,7 @@ describe('Today with draft meals (#159)', () => {
     for (const pick of expected) {
       if (!pick.meal) throw new Error('expected a meal in every slot');
       expect(
-        screen.getByRole('button', { name: pick.meal.name }),
+        screen.getByRole('button', { name: named(pick.meal.name) }),
       ).toBeOnTheScreen();
       // Slot accents are kept: each card renders its slot's band.
       expect(
@@ -337,7 +346,9 @@ describe('Today with draft meals (#159)', () => {
       ).toBeGreaterThan(0);
     }
     for (const meal of mockMealsForRegion('nigeria')) {
-      expect(screen.queryByRole('button', { name: meal.name })).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: named(meal.name) }),
+      ).toBeNull();
     }
   });
 
@@ -357,14 +368,14 @@ describe('Today with draft meals (#159)', () => {
     for (const pick of tomorrow) {
       if (pick.meal) {
         expect(
-          screen.getByRole('button', { name: pick.meal.name }),
+          screen.getByRole('button', { name: named(pick.meal.name) }),
         ).toBeOnTheScreen();
       }
     }
     for (const pick of today) {
       if (pick.meal) {
         expect(
-          screen.queryByRole('button', { name: pick.meal.name }),
+          screen.queryByRole('button', { name: named(pick.meal.name) }),
         ).toBeNull();
       }
     }
