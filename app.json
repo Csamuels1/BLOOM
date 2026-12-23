@@ -12,6 +12,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.bloomapp.bloom",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#FDF8F3"
@@ -44,6 +45,18 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "owner": "csamuels2",
+    "extra": {
+      "eas": {
+        "projectId": "ea9f535f-1600-4db8-86af-87549a18db5f"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ea9f535f-1600-4db8-86af-87549a18db5f"
     }
   }
 }
