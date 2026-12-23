@@ -99,10 +99,14 @@ export const todayCopy = {
   setupBody: 'A few gentle questions. You can stop and come back anytime.',
   setupCta: 'Set up your space',
   setupResumeCta: 'Carry on where you left off',
-  // Kept for the pregnancy path, whose Today view is not yet decided: it keeps
-  // the earlier setup card unchanged.
-  setupTitleLegacy: 'Personalize your day',
-  setupBodyLegacy: 'Finish setting up your space to see ideas tailored to you.',
+
+  // During pregnancy (#191): support only, never food or weight guidance.
+  pregnancyTitle: 'Congratulations',
+  pregnancyBody:
+    'BLOOM is here for after your baby arrives. During pregnancy, your midwife or doctor is the best guide for food and weight.',
+  pregnancyBabyArrived: 'My baby has arrived',
+  pregnancyBabyArrivedHint:
+    'Opens a few gentle questions about life after birth.',
 
   // Other places, below the day itself (#181, TOD-1).
   moreTitle: 'More for you',

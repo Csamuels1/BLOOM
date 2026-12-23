@@ -383,6 +383,32 @@ export interface TodayScreenProps {
  * unreviewed drafts appear only outside production and always with their
  * label (#159). All motion is reduce-motion-aware. No backend writes here.
  */
+/**
+ * During pregnancy (#191, owner decision 2026-12-22): a warm note that BLOOM is
+ * for after birth and that her midwife or doctor guides food and weight now.
+ * "My baby has arrived" reopens setup at the pregnancy question.
+ */
+function PregnancyCard() {
+  const onBabyArrived = () => {
+    const store = useOnboardingStore.getState();
+    store.patch({ isPregnant: false });
+    store.goTo('pregnancy');
+    router.navigate('/onboarding');
+  };
+  return (
+    <Card style={{ gap: spacing.md }}>
+      <Illustration name="sprout" size={56} />
+      <SectionTitle>{copy.pregnancyTitle}</SectionTitle>
+      <Body>{copy.pregnancyBody}</Body>
+      <Button
+        label={copy.pregnancyBabyArrived}
+        accessibilityHint={copy.pregnancyBabyArrivedHint}
+        onPress={onBabyArrived}
+      />
+    </Card>
+  );
+}
+
 export function TodayScreen({
   onRetryProfile,
   now = deviceNow,
@@ -475,13 +501,81 @@ export function TodayScreen({
   // (#171).
   const needsUnknown = isError && !profile;
   const needsSetup = status === 'loaded' && !hasCompletedOnboarding(profile);
-  // The pregnancy path's Today is not decided yet (owner decision pending), so
-  // it keeps the earlier behaviour: the original setup card among the meals,
-  // and nothing else hidden.
+  // Pregnant members get their own calm Today (#191): support and the daily
+  // note, never food, weight or calorie guidance.
   const isPregnancyPath = onboardingDraft.isPregnant === true;
   const setupFirst = needsSetup && !isPregnancyPath;
   const hasSavedDraft = Object.keys(onboardingDraft).length > 0;
   const showMeals = !isLoading && !needsUnknown;
+
+  // 1. Header: greeting, date, and support at the right.
+  const header = (
+    <FadeInView delay={0}>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          gap: spacing.md,
+        }}
+      >
+        <View
+          style={{
+            flexGrow: 1,
+            flexShrink: 1,
+            flexBasis: 200,
+            gap: spacing.xs,
+          }}
+        >
+          {isNight ? <Illustration name="moon" size={56} /> : null}
+          <PageTitle>{greeting}</PageTitle>
+          {dateLabel ? <Caption color="plum">{dateLabel}</Caption> : null}
+          <Caption color="plum">{copy.intro}</Caption>
+        </View>
+        <TalkToSomeoneButton />
+      </View>
+    </FadeInView>
+  );
+
+  if (isPregnancyPath) {
+    return (
+      <View style={{ gap: spacing.xl }}>
+        {header}
+        <FadeInView delay={motion.stagger} style={{ gap: spacing.xl }}>
+          {checkIn}
+          <PregnancyCard />
+          {note ? (
+            <DailyNote
+              note={note}
+              label={isNight ? copy.dailyNoteLabelNight : copy.dailyNoteLabel}
+            />
+          ) : null}
+        </FadeInView>
+        <View style={{ gap: spacing.sm }}>
+          <SectionTitle>{copy.moreTitle}</SectionTitle>
+          <Card tone="plain" style={{ paddingVertical: 0, gap: 0 }}>
+            {[
+              {
+                label: photosCopy.title,
+                caption: copy.morePhotosCaption,
+                onPress: () => router.navigate('/progress-photos'),
+              },
+              ...moreRows,
+            ].map((row, index, all) => (
+              <ListRow
+                key={row.label}
+                label={row.label}
+                caption={row.caption}
+                onPress={row.onPress}
+                divider={index < all.length - 1}
+              />
+            ))}
+          </Card>
+        </View>
+      </View>
+    );
+  }
 
   const renderItem = (item: DayItem, variant: 'full' | 'compact') =>
     item.kind === 'meal' ? (
@@ -497,33 +591,7 @@ export function TodayScreen({
 
   return (
     <View style={{ gap: spacing.xl }}>
-      {/* 1. Header: greeting, date, and support at the right. */}
-      <FadeInView delay={0}>
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: spacing.md,
-          }}
-        >
-          <View
-            style={{
-              flexGrow: 1,
-              flexShrink: 1,
-              flexBasis: 200,
-              gap: spacing.xs,
-            }}
-          >
-            {isNight ? <Illustration name="moon" size={56} /> : null}
-            <PageTitle>{greeting}</PageTitle>
-            {dateLabel ? <Caption color="plum">{dateLabel}</Caption> : null}
-            <Caption color="plum">{copy.intro}</Caption>
-          </View>
-          <TalkToSomeoneButton />
-        </View>
-      </FadeInView>
+      {header}
 
       {/* 2–4. Check-in, setup while unfinished, then the day's note. */}
       {checkIn || setupFirst || note ? (
@@ -557,16 +625,6 @@ export function TodayScreen({
             message={copy.errorBody}
             retryLabel={onRetryProfile ? copy.errorRetry : undefined}
             onRetry={onRetryProfile}
-          />
-        ) : null}
-
-        {needsSetup && isPregnancyPath ? (
-          <EmptyState
-            title={copy.setupTitleLegacy}
-            body={copy.setupBodyLegacy}
-            illustration="sunrise"
-            actionLabel={copy.setupCta}
-            onAction={() => router.navigate('/onboarding')}
           />
         ) : null}
 

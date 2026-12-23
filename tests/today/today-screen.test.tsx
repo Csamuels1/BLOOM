@@ -260,16 +260,46 @@ describe('TodayScreen — setup first (TOD-3)', () => {
     expect(router.navigate).toHaveBeenCalledWith('/onboarding');
   });
 
-  it('keeps the earlier Today for the pregnancy path (not yet decided)', () => {
-    useOnboardingStore.setState({ draft: { isPregnant: true } as never });
-    useProfileStore.setState({ profile: null, status: 'loaded' });
-    render(<TodayScreen appEnv="production" now={() => MORNING} />);
-    expect(screen.queryByText(copy.setupTitle)).toBeNull();
-    expect(screen.getByText(copy.setupTitleLegacy)).toBeOnTheScreen();
-    expect(screen.getByText(copy.trendTitle)).toBeOnTheScreen();
-    expect(screen.getByText(subscriptionCopy.proTitle)).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole('button', { name: copy.setupCta }));
-    expect(router.navigate).toHaveBeenCalledWith('/onboarding');
+  describe('during pregnancy (#191)', () => {
+    beforeEach(() => {
+      useOnboardingStore.setState({
+        draft: { isPregnant: true } as never,
+        currentStepId: 'pregnancy-boundary' as never,
+      });
+      useProfileStore.setState({ profile: null, status: 'loaded' });
+    });
+
+    it('shows a warm note and support, never food, weight or Pro', () => {
+      render(<TodayScreen appEnv="production" now={() => MORNING} />);
+      expect(screen.getByText(copy.pregnancyTitle)).toBeOnTheScreen();
+      expect(screen.getByText(copy.pregnancyBody)).toBeOnTheScreen();
+      expect(
+        screen.getByRole('button', { name: supportCopy.title }),
+      ).toBeOnTheScreen();
+      for (const hidden of [
+        copy.mealsNowTitle,
+        copy.mealsLaterTitle,
+        copy.quickLogTitle,
+        copy.trendTitle,
+        copy.setupTitle,
+        subscriptionCopy.proTitle,
+        cycleCopy.title,
+      ]) {
+        expect(screen.queryByText(hidden)).toBeNull();
+      }
+      expect(screen.queryByText(/kcal/i)).toBeNull();
+    });
+
+    it('reopens setup at the pregnancy question when the baby arrives', () => {
+      render(<TodayScreen appEnv="production" now={() => MORNING} />);
+      fireEvent.press(
+        screen.getByRole('button', { name: copy.pregnancyBabyArrived }),
+      );
+      const state = useOnboardingStore.getState();
+      expect(state.draft.isPregnant).toBe(false);
+      expect(state.currentStepId).toBe('pregnancy');
+      expect(router.navigate).toHaveBeenCalledWith('/onboarding');
+    });
   });
 
   it('places a check-in between the header and the setup card', () => {
