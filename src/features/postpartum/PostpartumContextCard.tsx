@@ -7,6 +7,8 @@ import { motion } from '@/design/motion';
 import { colors, spacing } from '@/design/tokens';
 import { useReducedMotion } from '@/design/useReducedMotion';
 import { useProfileStore } from '@/features/profile';
+import { draftMealsAllowed, resolveAppEnv } from '@/features/today/draftMeals';
+import type { AppEnvironment } from '@/config/env';
 
 import {
   buildRecoveryContext,
@@ -33,8 +35,11 @@ import {
  * one element labelled with the narrative alone, which hid the feeding range
  * and the disclaimer from screen readers). It opens on the first sentence with
  * a "Read more" button; the feeding section appears only when an allowance
- * applies. The kcal figures are unreviewed drafts with no environment gate and
- * need an owner decision before production; they are deliberately unchanged.
+ * applies.
+ *
+ * PRODUCTION GATE (#199, owner decision 2026-12-22): the kcal figures are
+ * unreviewed drafts, so they show only in test builds until the clinician
+ * approves them (#50). Production fails closed, like the draft-meal gate.
  */
 
 const POSTPARTUM_STATUSES: readonly PostpartumStatus[] = [
@@ -78,11 +83,14 @@ export interface PostpartumContextCardProps {
   /** Optional overrides, primarily for previews and tests. */
   readonly context?: RecoveryContext;
   readonly adjustment?: FeedingAdjustment;
+  /** The app environment; defaults to the build's, failing closed. */
+  readonly appEnv?: AppEnvironment;
 }
 
 export function PostpartumContextCard({
   context,
   adjustment,
+  appEnv = resolveAppEnv(),
 }: PostpartumContextCardProps) {
   const profile = useProfileStore((state) => state.profile);
   const reduceMotion = useReducedMotion();
@@ -100,6 +108,8 @@ export function PostpartumContextCard({
     getFeedingAdjustment(asFeedingContext(profile?.feeding_context ?? null));
 
   const showAllowance = resolvedAdjustment.allowance.max > 0;
+  // Unreviewed draft figures never reach production (#199).
+  const showFigures = showAllowance && draftMealsAllowed(appEnv);
   const { first, rest } = splitFirstSentence(resolvedContext.narrative);
 
   const toggle = () => {
@@ -129,9 +139,11 @@ export function PostpartumContextCard({
             <View style={{ gap: spacing.xs, marginTop: spacing.sm }}>
               <SectionTitle>{postpartumCopy.adjustmentsHeading}</SectionTitle>
               <Body>{resolvedAdjustment.reason}</Body>
-              <Caption color="plum">
-                {`${resolvedAdjustment.allowance.min}–${resolvedAdjustment.allowance.max} kcal`}
-              </Caption>
+              {showFigures ? (
+                <Caption color="plum">
+                  {`${resolvedAdjustment.allowance.min}–${resolvedAdjustment.allowance.max} kcal`}
+                </Caption>
+              ) : null}
             </View>
           ) : null}
 

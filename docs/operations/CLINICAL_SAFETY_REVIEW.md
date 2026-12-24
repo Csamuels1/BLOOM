@@ -40,6 +40,8 @@ Also covered by the dietitian review (#33, ADR-0010).
 | Postpartum feeding adjustments          | `ADJUSTMENTS_VERSION` `draft-2026.11` | `src/features/postpartum/feedingAdjustments.ts` |
 | Pregnancy: no targets ever generated    | n/a (hard stop)                       | `src/features/plan/calculator.ts`               |
 
+**Production gate (#199):** until this section is approved, the recovery card shows the feeding-adjustment kcal figures only in test builds; production hides them and fails closed. Approval should lift the gate in `src/features/postpartum/PostpartumContextCard.tsx` (`showFigures`).
+
 ## 3. Concerning-pattern thresholds (#48)
 
 | Item                        | Current value                  | Version           | Code                                                          | Tests                                         |

@@ -53,7 +53,7 @@ describe('PostpartumContextCard (TOD-7)', () => {
 
   it('opens on the first sentence, then reveals the rest, the feeding range and the disclaimer', () => {
     setProfile('breastfeeding');
-    render(<PostpartumContextCard />);
+    render(<PostpartumContextCard appEnv="staging" />);
     const { first, rest } = splitFirstSentence(postpartumCopy.narrativeEarly);
 
     expect(screen.getByText(first)).toBeOnTheScreen();
@@ -84,7 +84,7 @@ describe('PostpartumContextCard (TOD-7)', () => {
     'hides the feeding section when no allowance applies (%p)',
     (feeding) => {
       setProfile(feeding);
-      render(<PostpartumContextCard />);
+      render(<PostpartumContextCard appEnv="staging" />);
       fireEvent.press(
         screen.getByRole('button', { name: postpartumCopy.readMore }),
       );
@@ -95,4 +95,25 @@ describe('PostpartumContextCard (TOD-7)', () => {
       ).toBeOnTheScreen();
     },
   );
+
+  describe('production gate (#199)', () => {
+    it.each(['production', undefined] as const)(
+      'never shows draft kcal figures in the store version (appEnv %p)',
+      (appEnv) => {
+        setProfile('breastfeeding');
+        render(<PostpartumContextCard appEnv={appEnv} />);
+        fireEvent.press(
+          screen.getByRole('button', { name: postpartumCopy.readMore }),
+        );
+        expect(screen.queryByText(/kcal/)).toBeNull();
+        // The gentle feeding note and the disclaimer still show.
+        expect(
+          screen.getByText(postpartumCopy.adjustmentsHeading),
+        ).toBeOnTheScreen();
+        expect(
+          screen.getByText(postpartumCopy.draftDisclaimer),
+        ).toBeOnTheScreen();
+      },
+    );
+  });
 });
