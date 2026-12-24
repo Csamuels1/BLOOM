@@ -39,8 +39,28 @@ export interface PublicEnv {
  * synchronous so it can be unit-tested without the app runtime. Throws a
  * ZodError listing every missing/invalid variable.
  */
+/**
+ * The public variables, each read through a STATIC `process.env.EXPO_PUBLIC_X`
+ * reference (#201). Expo inlines only static references into release bundles;
+ * reading them from a `process.env` object (e.g. `source.EXPO_PUBLIC_X`)
+ * leaves them undefined in installed apps, though Expo Go hides that. A
+ * toolchain test keeps every read static.
+ */
+export function readPublicEnv(): Record<string, string | undefined> {
+  return {
+    EXPO_PUBLIC_APP_ENV: process.env.EXPO_PUBLIC_APP_ENV,
+    EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
+    EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+      process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    EXPO_PUBLIC_REVENUECAT_IOS_API_KEY:
+      process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY,
+    EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY:
+      process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY,
+  };
+}
+
 export function parseEnv(
-  source: Record<string, string | undefined> = process.env,
+  source: Record<string, string | undefined> = readPublicEnv(),
 ): PublicEnv {
   const parsed = envSchema.parse({
     EXPO_PUBLIC_APP_ENV: source.EXPO_PUBLIC_APP_ENV,
