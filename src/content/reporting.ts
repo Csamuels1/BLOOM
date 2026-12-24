@@ -101,7 +101,7 @@ export const reportingCopy = {
   removedBody:
     'Our team removed this post because it did not fit the community guidelines. It is no longer visible to others.',
   removedFollowUp:
-    'This is not a judgement of you. If you think we got it wrong, you can reach us through Help.',
+    'This is not a judgement of you. If you think we got it wrong, you can reach us through Help in Settings.',
 
   retry: 'Try again',
   loadingLabel: 'Loading…',

@@ -117,10 +117,15 @@ export const settingsCopy = {
 
   // ---- Help and legal ----
   helpTitle: 'Help and legal',
-  // A way to contact the BLOOM team waits on an owner address (#184, SUP-3).
   helpBody:
     'If things feel hard right now, you do not have to figure it out alone.',
   supportLink: 'Talk to someone',
+  // Contact the team (#195, owner decision 2026-12-22).
+  contactEmail: 'ichimezie7@gmail.com',
+  contactLink: 'Contact the BLOOM team',
+  contactHint: 'Opens your email app.',
+  contactError:
+    'We could not open your email app. You can write to us at ichimezie7@gmail.com.',
 
   // ---- The readable data export (#184, SET-3) ----
   exportFileTitle: 'Your BLOOM data',
