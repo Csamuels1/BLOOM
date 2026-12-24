@@ -58,6 +58,30 @@ const ALLOWLIST = new Map([
     'GHSA-wp8c-jm64-5g84',
     'parse5 7 (jsdom via jest-environment-jsdom: test runner only); not in app bundle.',
   ],
+  [
+    'GHSA-42h4-gpjh-8xhf',
+    'domutils 3 (css-select via react-native-svg CSS helper); absent from the Android, iOS and web bundles.',
+  ],
+  [
+    'GHSA-qx47-vpjg-465w',
+    'domutils 3 (css-select via react-native-svg CSS helper); absent from the Android, iOS and web bundles.',
+  ],
+  [
+    'GHSA-f3vc-4w2g-4762',
+    'domutils 3 (css-select via react-native-svg CSS helper); absent from the Android, iOS and web bundles.',
+  ],
+  [
+    'GHSA-5pwf-qwq7-cwxj',
+    'domutils 3 (css-select via react-native-svg CSS helper); absent from the Android, iOS and web bundles.',
+  ],
+  [
+    'GHSA-pvqx-4ghw-x6gp',
+    'domutils 3 (css-select via react-native-svg CSS helper); absent from the Android, iOS and web bundles.',
+  ],
+  [
+    'GHSA-67qx-9g9r-35qr',
+    'domutils 3 (css-select via react-native-svg CSS helper); absent from the Android, iOS and web bundles.',
+  ],
 ]);
 
 function runAudit() {

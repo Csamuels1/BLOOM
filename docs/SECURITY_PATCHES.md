@@ -152,3 +152,8 @@ Compatible lockfile updates cleared the cross-spawn (critical and high), ws (hig
 - **plist** (GHSA-rwwr-mcmf-whxp, high): uncontrolled recursion when parsing binary property lists. Fixed only in plist 5.0.1, but `simple-plist` (used by `xcode` to edit iOS project files at build time) requires plist ^3. Forcing a major version could break iOS prebuilds. It is accepted as build-time only: it parses BLOOM's own project files and is not part of the app bundle. Revisit when `simple-plist` or `xcode` updates.
 - **glob** (GHSA-c6wh-w8c3-cv3g) has been removed from the allowlist, because the advisory no longer matches the installed version.
 - **parse5** (GHSA-wp8c-jm64-5g84, high): fixed in 8.1.1, but jsdom 20, used by jest-environment-jsdom in jest-expo 57, requires parse5 7. It is accepted as test-only: it parses HTML in the Jest test environment and is not part of the app bundle.
+
+## Advisory review: 2026-12-23
+
+- **postcss-selector-parser** (GHSA-67xj-gfww-g738): the existing override moves from 7.1.6 to 7.1.8, which fixes it.
+- **domutils** (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr high; GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp moderate): there is no fix within domutils 3, which css-select 5 requires. css-select comes from the optional CSS helper in react-native-svg, and the source-map review on 2026-12-15 showed it absent from all three app bundles. It is accepted on that basis; repeat the check if the app ever imports `react-native-svg/css`.
