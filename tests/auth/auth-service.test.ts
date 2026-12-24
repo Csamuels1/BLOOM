@@ -95,7 +95,7 @@ describe('signInWithEmail', () => {
 });
 
 describe('registerWithEmail', () => {
-  it('passes the verification redirect and reports success', async () => {
+  it('passes the verification redirect, records 18+ and reports success', async () => {
     const signUp = jest.fn().mockResolvedValue(ok);
     const result = await registerWithEmail(
       clientWith({ signUp }),
@@ -106,7 +106,12 @@ describe('registerWithEmail', () => {
     expect(signUp).toHaveBeenCalledWith({
       email: 'a@b.co',
       password: 'secret123',
-      options: { emailRedirectTo: 'bloom://sign-in' },
+      // The register form requires the 18+ checkbox; record it on the account
+      // so the social-account gate (#203) can tell confirmed users apart.
+      options: {
+        emailRedirectTo: 'bloom://sign-in',
+        data: { age_confirmed: true },
+      },
     });
   });
 });

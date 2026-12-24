@@ -213,6 +213,90 @@ dashboard for the dev/staging project:
 The flows fail safe without this: unverified accounts cannot sign in, and the
 client surfaces neutral, non-enumerating messages (`src/features/auth`).
 
+### Google and Apple sign-in (issue #203, owner)
+
+"Continue with Google" (Android and iOS) and "Sign in with Apple" (iOS only)
+sit above the email form. The app gets an ID token from the native sheet and
+exchanges it with Supabase (`signInWithIdToken`). Each button stays hidden
+until it is configured, and in Expo Go and on web, so nothing breaks before
+these steps are done. This is native code: it needs a **new build**, not an
+over-the-air update.
+
+**1. Google Cloud** ([console.cloud.google.com](https://console.cloud.google.com)):
+
+1. Create a project (for example `BLOOM`).
+2. **APIs & Services → OAuth consent screen**: user type External, app name
+   BLOOM, a support email, and the privacy policy link. Scopes: only the
+   defaults (`openid`, `email`, `profile`); add nothing else. Add yourself as a
+   test user while the screen is in Testing, and publish it before release.
+3. **Credentials → Create credentials → OAuth client ID → Web application**
+   (name it `BLOOM Supabase`). No redirect URIs are needed for native sign-in.
+   Copy the **client ID** and **client secret**. The secret goes into Supabase
+   only, never into the app, `.env`, EAS, issues or PRs.
+4. **Create credentials → OAuth client ID → Android**: package name
+   `com.bloomapp.bloom` and the **SHA-1 certificate fingerprint** of the EAS
+   upload keystore. Find it on expo.dev → the BLOOM project → **Credentials** →
+   Android → `com.bloomapp.bloom` → the keystore's SHA-1 (or run
+   `eas credentials -p android`). The app never uses this ID directly; Google
+   uses it to recognise the signed app. If the app is ever installed from Play,
+   add a second Android client with the **Play app signing** SHA-1 too (Play
+   Console → App integrity).
+5. **Later, for iOS (Phase 13):** create an **iOS** client with the final
+   bundle identifier. Its client ID is `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`.
+
+**2. Supabase** (dashboard → **Authentication → Sign In / Providers**):
+
+1. **Google**: enable it. **Client IDs**: the Web client ID and the Android
+   client ID, comma separated, Web first (add the iOS client ID later).
+   **Client Secret**: the Web client secret. Save.
+2. **Later, for iOS:** in the Google provider, turn on **Skip nonce checks**
+   (the iOS Google SDK adds a nonce the app cannot read). Then enable **Apple**
+   with the app's bundle identifier as the client ID; native Sign in with
+   Apple needs no secret key. Enable the Sign in with Apple capability for the
+   App ID in the Apple Developer account.
+3. Leave **Confirm email** on for email sign-ups; Google and Apple emails
+   arrive already verified.
+
+**3. EAS environment variables** (public values; set for `development`,
+`preview` and `production`, for example
+`eas env:create --environment preview --name EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID --value <id> --visibility plaintext`):
+
+| Variable                            | Value                                       | Needed for           |
+| ----------------------------------- | ------------------------------------------- | -------------------- |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`  | The **Web** client ID (not the Android one) | Google, all builds   |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`  | The iOS client ID                           | Google on iOS, later |
+| `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME` | Optional override; derived from the iOS ID  | iOS only             |
+
+For local development builds, put the same values in `.env`.
+
+**How the config behaves when IDs are missing:**
+
+- No `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`: the Google button is hidden on every
+  platform. On iOS it is also hidden without the iOS client ID.
+- `app.config.ts` layers over `app.json` and adds the Google config plugin
+  (with the iOS URL scheme, the reversed iOS client ID) **only** when the iOS
+  client ID or `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME` is set. The plugin throws
+  without a scheme, and Android needs no plugin options, so Android builds and
+  `expo-doctor` never depend on an iOS value. Everything else stays in
+  `app.json`.
+- Sign in with Apple shows only on iOS builds where Apple reports it is
+  available (never Android, web or Expo Go). Until the Apple provider is on in
+  Supabase, a tap shows the calm failure message.
+
+**18+ for social accounts:** email sign-up records the register form's 18+
+checkbox as `user_metadata.age_confirmed`. A new Google or Apple account has
+not confirmed, so the root navigator shows "Before you continue" (the
+`(consent)` group) and keeps the `(app)` group out of the navigation tree until
+she confirms. Accounts with an email identity are never gated.
+
+**Check on a phone** (Android preview build after setting the variables):
+the button appears above the email form; the Google account picker opens;
+choosing an account signs in; a new account lands on "Before you continue";
+confirming opens onboarding; "Not now, sign out" returns to sign-in; backing out
+of the picker does nothing; airplane mode shows the calm message. If Google
+returns `DEVELOPER_ERROR`, the Android client's SHA-1 or package name does not
+match the build's signing key.
+
 ## Local database and migrations (Phase 4)
 
 Schema changes are versioned migrations under `supabase/migrations`, verified

@@ -13,6 +13,7 @@ import {
   ControlledTextField,
   messageForReason,
   registerSchema,
+  SocialSignIn,
   TextLink,
   registerWithEmail,
   type RegisterValues,
@@ -66,6 +67,8 @@ export default function RegisterScreen() {
       }
     >
       <View style={{ gap: spacing.lg }}>
+        {/* Google and Apple sit above the email form (#203). */}
+        <SocialSignIn />
         <ControlledTextField
           control={control}
           name="email"
