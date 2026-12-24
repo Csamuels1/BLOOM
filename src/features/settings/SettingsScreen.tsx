@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import {
   Body,
@@ -60,6 +60,30 @@ const go = (href: Href) => () => router.navigate(href);
  * - preferences display the value the SERVER returned after a save, not the
  *   value the client asked for.
  */
+/** Contact the BLOOM team by email (#195). Shows the address either way. */
+function ContactTeamRow() {
+  const [failed, setFailed] = useState(false);
+  const open = () => {
+    setFailed(false);
+    Linking.openURL(`mailto:${copy.contactEmail}?subject=BLOOM`).catch(() =>
+      setFailed(true),
+    );
+  };
+  return (
+    <>
+      <ListRow
+        label={copy.contactLink}
+        caption={copy.contactEmail}
+        role="button"
+        accessibilityHint={copy.contactHint}
+        onPress={open}
+        divider
+      />
+      {failed ? <FieldError message={copy.contactError} /> : null}
+    </>
+  );
+}
+
 export function SettingsScreen({ client }: SettingsScreenProps) {
   const resolveClient: ClientResolver = () => client ?? getSupabaseClient();
   const profileLoad = useServerProfile(resolveClient);
@@ -98,6 +122,7 @@ export function SettingsScreen({ client }: SettingsScreenProps) {
         <Body>{copy.helpBody}</Body>
         <RowGroup>
           <ListRow label={copy.supportLink} onPress={go('/support')} divider />
+          <ContactTeamRow />
           <ListRow
             label={copy.privacyPolicyLink}
             onPress={go('/privacy-policy')}

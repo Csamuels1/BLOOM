@@ -6,7 +6,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { Share } from 'react-native';
+import { Linking, Share } from 'react-native';
 
 import { onboardingCopy } from '@/content/onboarding';
 import { settingsCopy as copy } from '@/content/settings';
@@ -193,6 +193,31 @@ describe('Settings hub — sections and navigation', () => {
     expect(screen.queryByText(copy.setupLink)).toBeNull();
     fireEvent.press(screen.getByText(copy.setupChangeLink));
     expect(mockNavigate).toHaveBeenCalledWith('/onboarding');
+  });
+});
+
+describe('Contact the BLOOM team (#195)', () => {
+  it('shows the address and opens the email app', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    renderSettings();
+    expect(screen.getByText(copy.contactEmail)).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: copy.contactLink }));
+    expect(openURL).toHaveBeenCalledWith(
+      `mailto:${copy.contactEmail}?subject=BLOOM`,
+    );
+    await screen.findByText(copy.cycleLabel);
+    expect(screen.queryByText(copy.contactError)).toBeNull();
+    openURL.mockRestore();
+  });
+
+  it('shows the address to write to if the email app cannot open', async () => {
+    const openURL = jest
+      .spyOn(Linking, 'openURL')
+      .mockRejectedValue(new Error('no mail app'));
+    renderSettings();
+    fireEvent.press(screen.getByRole('button', { name: copy.contactLink }));
+    expect(await screen.findByText(copy.contactError)).toBeOnTheScreen();
+    openURL.mockRestore();
   });
 });
 
