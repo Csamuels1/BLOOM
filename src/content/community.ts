@@ -22,9 +22,11 @@ export const communityCopy = {
   spaceRecoveryTitle: 'Postpartum recovery',
   spaceRecoveryBody:
     'For healing, rest, feeding, sleep, and finding your feet again after birth.',
-  spaceGentleLossTitle: 'Gentle weight care',
+  // The weight space welcomes every goal equally (#197). Its internal id stays
+  // 'gentle_loss' so no database change is needed.
+  spaceGentleLossTitle: 'Weight, your way',
   spaceGentleLossBody:
-    'For moving toward a weight that feels right for you, slowly and kindly, with no comparisons.',
+    'For losing, gaining or keeping your weight, slowly and kindly. Every goal is welcome here, with no comparisons.',
   chooserPrompt:
     'Pick the space that feels right today to see what people are sharing.',
 

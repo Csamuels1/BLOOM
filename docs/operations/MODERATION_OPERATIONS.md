@@ -36,10 +36,10 @@ or any feature outside the community.
 
 ## 2. The spaces
 
-| Space               | Internal id   | For                                                                                         |
-| ------------------- | ------------- | ------------------------------------------------------------------------------------------- |
-| Postpartum recovery | `recovery`    | Postpartum healing, feeding, identity, the fourth trimester.                                |
-| Gentle weight care  | `gentle_loss` | Sustainable, non-restrictive weight support. Highest ED-risk space; strictest numbers rule. |
+| Space               | Internal id   | For                                                                                                                                                 |
+| ------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Postpartum recovery | `recovery`    | Postpartum healing, feeding, identity, the fourth trimester.                                                                                        |
+| Weight, your way    | `gentle_loss` | Sustainable, non-restrictive support for losing, gaining or keeping weight; every goal equal (#197). Highest ED-risk space; strictest numbers rule. |
 
 Both spaces follow the same rules below. The gentle-weight-care space warrants
 extra vigilance on numbers, restriction, and comparison.
