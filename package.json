@@ -32,7 +32,7 @@
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run test:toolchain && npm run check:dependencies"
   },
   "overrides": {
-    "postcss-selector-parser": "7.1.6",
+    "postcss-selector-parser": "7.1.8",
     "decode-uri-component": "0.5.0",
     "@istanbuljs/load-nyc-config": {
       "js-yaml": "4.3.2"

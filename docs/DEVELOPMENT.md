@@ -150,7 +150,7 @@ Later on 2026-10-07, a local follow-up upgrades the URI decoder to the upstream 
 | braces                  | [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) | Build/test glob parsing                                                                 |
 | decode-uri-component    | [GHSA-vcc3-ghjq-m6fr](https://github.com/advisories/GHSA-vcc3-ghjq-m6fr) | Fixed locally with 0.5.0 override and tested caller patch                               |
 | node-forge              | [GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpqp-85rv) | Fixed upstream in node-forge 1.4.3 (Expo SDK 57 align); patch removed, regressions pass |
-| postcss-selector-parser | [GHSA-rj75-hqrm-r3gf](https://github.com/advisories/GHSA-rj75-hqrm-r3gf) | Fixed with 7.1.6 override; consumer regressions pass                                    |
+| postcss-selector-parser | [GHSA-rj75-hqrm-r3gf](https://github.com/advisories/GHSA-rj75-hqrm-r3gf) | Fixed with the override (now 7.1.8, #192); consumer regressions pass                    |
 | sprintf-js              | [GHSA-hp3w-g68c-fv3c](https://github.com/advisories/GHSA-hp3w-g68c-fv3c) | Test coverage tooling                                                                   |
 | uuid                    | [GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq) | Gone: xcode@4.0.0 uses crypto.randomUUID; override removed, regression guards           |
 
