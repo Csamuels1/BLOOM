@@ -6,7 +6,11 @@ import { useEffect } from 'react';
 
 import { useBrandFonts } from '@/design/fonts';
 import { useScreenAnimation } from '@/design/screenTransitions';
-import { AuthProvider, useAuthStore } from '@/features/auth';
+import {
+  AuthProvider,
+  needsAgeConfirmation,
+  useAuthStore,
+} from '@/features/auth';
 import { installGlobalCrashHandler } from '@/features/telemetry';
 
 /**
@@ -14,6 +18,7 @@ import { installGlobalCrashHandler } from '@/features/telemetry';
  *
  * Routing is decided by session state, not UI: each group only exists in the
  * navigation tree when its guard holds — `(recovery)` during a password reset,
+ * `(consent)` while a new Google or Apple account has not confirmed 18+ (#203),
  * `(app)` while authenticated, `(auth)` otherwise — so a protected route cannot
  * be reached by manipulating screen state or deep links. While fonts load or the
  * session is still being restored, the splash is held.
@@ -21,6 +26,9 @@ import { installGlobalCrashHandler } from '@/features/telemetry';
 export function RootNavigator() {
   const status = useAuthStore((state) => state.status);
   const recovering = useAuthStore((state) => state.recovering);
+  const needsAge = useAuthStore((state) =>
+    needsAgeConfirmation(state.session?.user),
+  );
   const fontsLoaded = useBrandFonts();
   // Signing in or out cross-fades between areas; none under Reduce Motion.
   const animation = useScreenAnimation('switch');
@@ -43,7 +51,13 @@ export function RootNavigator() {
         <Stack.Protected guard={!isAuthenticated && !recovering}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
-        <Stack.Protected guard={isAuthenticated && !recovering}>
+        {/* 18+ gate (#203): a new Google or Apple account confirms before the
+            app group exists at all. Email accounts confirmed on the register
+            form and are never gated. */}
+        <Stack.Protected guard={isAuthenticated && !recovering && needsAge}>
+          <Stack.Screen name="(consent)" />
+        </Stack.Protected>
+        <Stack.Protected guard={isAuthenticated && !recovering && !needsAge}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
       </Stack>

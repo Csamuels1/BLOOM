@@ -12,6 +12,7 @@ import {
   ControlledTextField,
   messageForReason,
   signInSchema,
+  SocialSignIn,
   signInWithEmail,
   type SignInValues,
 } from '@/features/auth';
@@ -68,6 +69,8 @@ export default function SignInScreen() {
       }
     >
       <View style={{ gap: spacing.lg }}>
+        {/* Google and Apple sit above the email form (#203). */}
+        <SocialSignIn />
         <ControlledTextField
           control={control}
           name="email"

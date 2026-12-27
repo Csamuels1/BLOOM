@@ -17,7 +17,7 @@ copy; "Deleted" means it is removed when the user deletes their account.
 
 | Category         | Data                                                                                                                                                                                         | Why                                               | Visible to                                                  | Export                                    | On account deletion                                                             |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------- |
-| Account          | Email address, password (hashed by Supabase Auth), sign-in sessions                                                                                                                          | Sign-in                                           | The user; Supabase Auth                                     | Email shown in Settings                   | Deleted                                                                         |
+| Account          | Email address, password (hashed by Supabase Auth), sign-in sessions, 18+ confirmation (`age_confirmed`). For Google or Apple sign-in: the provider's account ID and email (see below)        | Sign-in                                           | The user; Supabase Auth                                     | Email shown in Settings                   | Deleted                                                                         |
 | Profile          | Goal (loss, maintain, gain), height, country, units, postpartum status and months, feeding context, dietary preferences, allergens, cycle-tracking on/off, 18+ confirmation, onboarding date | Tailor plans and meals                            | The user only                                               | Yes                                       | Deleted                                                                         |
 | Weight           | Weight entries (kg), dates, optional notes                                                                                                                                                   | Progress tracking                                 | The user only                                               | Yes                                       | Deleted                                                                         |
 | Cycle            | Period start dates (only if cycle tracking is on)                                                                                                                                            | Cycle-aware context                               | The user only                                               | Yes                                       | Deleted                                                                         |
@@ -33,6 +33,28 @@ copy; "Deleted" means it is removed when the user deletes their account.
 | Crash reports    | Error type, scrubbed message and stack, app version, platform                                                                                                                                | Fix crashes                                       | Server only                                                 | Yes                                       | Deleted                                                                         |
 | Safety signals   | Computed on request from the user's own weight history, and not stored                                                                                                                       | Gentle check-in when a concerning pattern appears | Calculated for the user only; non-diagnostic                | n/a (not stored)                          | n/a                                                                             |
 | Moderation audit | Actions moderators take                                                                                                                                                                      | Accountability                                    | Moderators                                                  | n/a                                       | If a **moderator** deletes their account, their actions are kept, de-identified |
+
+### Google and Apple sign-in (#203)
+
+Users may sign in with Google (Android and iOS) or Apple (iOS) instead of a
+password. Identity data from these providers is used **for sign-in only**:
+
+- The app requests only Google's default scopes (`openid`, `email`, basic
+  `profile`, the minimum the Google library allows) and, from Apple, the email
+  scope only (not the name).
+- The app sends the provider's signed ID token to Supabase Auth and keeps
+  nothing else. The **email is kept** as the account email, like an email
+  sign-up. The provider's account ID links the sign-in to the account.
+- The app never stores, displays or logs the Google name or profile photo.
+  Note that Supabase Auth itself saves the claims in the ID token on the
+  account's identity record (for Google this can include the name and a photo
+  link). BLOOM does not read or use them, and they are deleted with the
+  account.
+- The app keeps no Google session after sign-in, and receives no Google or
+  Apple access to other data (no contacts, Drive, calendar or similar).
+- A new Google or Apple account must confirm it is 18 or older before using the
+  app; the confirmation is stored as `age_confirmed` on the account, as it is
+  for email sign-ups.
 
 ## 2. What BLOOM does not collect
 
@@ -64,6 +86,7 @@ Protections in place:
 | RevenueCat                    | The Supabase user id (as the RevenueCat app user id) and purchase events   | Subscription status                                                                                                                                                                                      |
 | Apple App Store / Google Play | Purchases and payments (their own accounts)                                | Billing                                                                                                                                                                                                  |
 | Expo                          | Build and app tooling; no user data is sent for notifications (local only) | App delivery                                                                                                                                                                                             |
+| Google / Apple (sign-in)      | Only what their own sign-in sheet handles; BLOOM sends them no app data    | Optional sign-in. They issue an ID token that Supabase verifies                                                                                                                                          |
 
 ## 5. User rights as implemented
 
@@ -98,12 +121,17 @@ Protections in place:
 3. How long should de-identified billing events and analytics events be kept,
    and should that be stated in the policy?
 4. Is the 18+ self-confirmation sufficient, or is stronger age assurance
-   expected?
-5. Community: posts are visible to other Pro members once approved. What should
+   expected? Google and Apple sign-ins ask for the same self-confirmation
+   before the app opens (#203).
+5. Should the Privacy policy name Google and Apple as optional sign-in
+   providers, and mention that Supabase Auth keeps the claims in their ID
+   token (which may include a Google name and photo link) though BLOOM does
+   not use them?
+6. Community: posts are visible to other Pro members once approved. What should
    the Terms say about user content, moderation and reporting?
-6. Backups: how should Supabase backup retention (set by the hosting plan) be
+7. Backups: how should Supabase backup retention (set by the hosting plan) be
    disclosed in relation to deletion requests?
-7. Does BLOOM need a data protection officer, or registration with the Nigeria
+8. Does BLOOM need a data protection officer, or registration with the Nigeria
    Data Protection Commission?
 
 ## 8. Fixes made while preparing this inventory (#57)

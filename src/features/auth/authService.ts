@@ -41,7 +41,13 @@ export async function registerWithEmail(
   const { error } = await client.auth.signUp({
     email: values.email.trim(),
     password: values.password,
-    options: { emailRedirectTo },
+    options: {
+      emailRedirectTo,
+      // The register form cannot submit without the 18+ checkbox, so record
+      // the attestation on the account (#203). Social accounts confirm on the
+      // (consent) screen instead.
+      data: { age_confirmed: true },
+    },
   });
   // A non-error response is enumeration-safe; always show the verify screen.
   return error ? failure(error) : SUCCESS;

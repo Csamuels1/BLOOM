@@ -61,6 +61,25 @@ export const authCopy = {
   // She is already signed in after a reset, so the button opens the app (AUTH-5).
   updateContinue: 'Continue to BLOOM',
 
+  // Social sign-in (#203). Shown above the email form on sign-in and register.
+  // The Google label follows Google's branding guidelines; the Apple button
+  // draws its own system label ("Sign in with Apple").
+  continueWithGoogle: 'Continue with Google',
+  signInWithApple: 'Sign in with Apple',
+  socialDivider: 'or use your email',
+  errGoogleSignIn:
+    'We could not sign you in with Google just now. Please try again or use your email.',
+  errAppleSignIn:
+    'We could not sign you in with Apple just now. Please try again or use your email.',
+
+  // 18+ confirmation for new Google or Apple accounts (#203). Email sign-ups
+  // confirm on the register form instead.
+  ageGateHeading: 'Before you continue',
+  ageGateBody: 'BLOOM is made for adults. Please confirm you are 18 or older.',
+  ageGateContinue: 'Continue',
+  ageGateSignOut: 'Not now, sign out',
+  errAgeGateSave: 'We could not save that just now. Please try again.',
+
   // Validation (client-side, shown inline)
   errEmailRequired: 'Enter your email.',
   errEmailInvalid: 'Enter a valid email address.',
