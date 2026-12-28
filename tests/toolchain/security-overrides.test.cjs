@@ -28,7 +28,7 @@ test('both Tailwind and nested CSS resolve the patched selector parser', () => {
   for (const consumer of [tailwindRequire, nestedRequire]) {
     assert.equal(
       consumer('postcss-selector-parser/package.json').version,
-      '7.1.6',
+      '7.1.8',
     );
   }
 });
