@@ -157,3 +157,8 @@ Compatible lockfile updates cleared the cross-spawn (critical and high), ws (hig
 
 - **postcss-selector-parser** (GHSA-67xj-gfww-g738): the existing override moves from 7.1.6 to 7.1.8, which fixes it.
 - **domutils** (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr high; GHSA-qx47-vpjg-465w, GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp moderate): there is no fix within domutils 3, which css-select 5 requires. css-select comes from the optional CSS helper in react-native-svg, and the source-map review on 2026-12-15 showed it absent from all three app bundles. It is accepted on that basis; repeat the check if the app ever imports `react-native-svg/css`.
+
+## Advisory review: 2026-12-29
+
+- **node-forge** (GHSA-4f24-j528-49r3, GHSA-8vcw-c7rf-mfwq, low): compatible lockfile update to 1.6.0, used by Expo CLI and expo-updates code signing.
+- **plist** (GHSA-rwwr-mcmf-whxp): removed from the allowlist; the advisory no longer matches the installed version.
