@@ -51,10 +51,6 @@ const ALLOWLIST = new Map([
     'css-what (react-native-svg CSS selector helper); absent from the Android, iOS and web bundles.',
   ],
   [
-    'GHSA-rwwr-mcmf-whxp',
-    'plist 3 (simple-plist via xcode: iOS project tooling at build time); not in app bundle.',
-  ],
-  [
     'GHSA-wp8c-jm64-5g84',
     'parse5 7 (jsdom via jest-environment-jsdom: test runner only); not in app bundle.',
   ],
